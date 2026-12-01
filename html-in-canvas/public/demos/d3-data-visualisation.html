@@ -23,7 +23,6 @@
     body {
       margin: 0;
       padding: 0;
-      overflow-x: hidden;
       background-color: var(--md-sys-color-background);
       color: var(--md-sys-color-on-background);
       font-family: system-ui, sans-serif;
@@ -57,6 +56,7 @@
     }
 
     .card {
+      min-width: 0;
       background: var(--md-sys-color-surface-container);
       border-radius: 16px;
       padding: 24px;
@@ -132,9 +132,42 @@
       box-shadow: inset 0 0 0 2px currentColor;
     }
 
-    @media (max-width: 520px) {
-      .container, .card {
-        padding-inline: 12px;
+    @media (max-width: 600px) {
+      h1 {
+        padding: 24px 16px 8px;
+        font-size: clamp(1.75rem, 6vw, 2.5rem);
+        letter-spacing: normal;
+      }
+
+      .subtitle {
+        margin: 0 16px 20px;
+        font-size: 1rem;
+      }
+
+      .container {
+        grid-template-columns: minmax(0, 1fr);
+        gap: 16px;
+        padding: 0 12px 16px;
+      }
+
+      .card {
+        padding: 16px 12px;
+      }
+
+      .chart-title {
+        margin-bottom: 8px;
+        font-size: 1rem;
+      }
+
+      .chart-canvas {
+        height: clamp(250px, 64vw, 300px);
+      }
+
+      .github-link {
+        position: static;
+        display: table;
+        min-height: 24px;
+        margin: 0 auto 16px;
       }
     }
 
@@ -186,6 +219,10 @@
     /* Tooltip */
     .tooltip {
       position: absolute;
+      top: 0;
+      left: 0;
+      max-width: min(240px, calc(100% - 16px));
+      overflow-wrap: anywhere;
       text-align: center;
       padding: 8px 12px;
       font-size: 13px;
@@ -209,7 +246,7 @@
 
     .donut-slice .donut-tooltip {
       visibility: hidden;
-      width: 240px;
+      width: var(--tooltip-width, 240px);
       background-color: rgba(20, 20, 25, 0.95);
       color: #ffffff;
       text-align: center;
@@ -227,7 +264,7 @@
       position: absolute;
       z-index: 100;
       bottom: 130%;
-      left: 50%;
+      left: calc(50% + var(--tooltip-offset, 0px));
       transform: translateX(-50%);
       
       pointer-events: none; /* Avoid blocking mouse moves */
@@ -238,7 +275,7 @@
       content: "";
       position: absolute;
       top: 100%; /* Bottom of tooltip */
-      left: 50%;
+      left: calc(50% - var(--tooltip-offset, 0px));
       margin-left: -5px;
       border-width: 5px;
       border-style: solid;
@@ -366,9 +403,6 @@
 
   <script>
     const tooltip = d3.select("#tooltip");
-
-    // Global layout parameters
-    const margin = { top: 20, right: 25, bottom: 45, left: 55 };
     let animationProgress = 0;
 
     // Ease function
@@ -426,31 +460,35 @@
       observer.observe(canvas, { box: "device-pixel-content-box" });
     }
 
-    // Unified tooltip handler
-    function bindTooltipEvents(element, getHtml) {
-      element.addEventListener("mouseenter", (e) => {
-        tooltip.style("opacity", 1)
-          .html(getHtml())
-          .style("left", (e.pageX + 15) + "px")
-          .style("top", (e.pageY - 35) + "px");
-      });
-      element.addEventListener("mousemove", (e) => {
-        tooltip.style("left", (e.pageX + 15) + "px")
-          .style("top", (e.pageY - 35) + "px");
-      });
-      element.addEventListener("mouseleave", () => {
+    function bindTooltipEvents(element, label) {
+      function show(x, y) {
+        const inset = 8;
+        tooltip.text(label);
+        const { offsetWidth, offsetHeight } = tooltip.node();
+        const viewportWidth = document.documentElement.clientWidth;
+        const left = Math.max(inset, Math.min(x, viewportWidth - offsetWidth - inset));
+        const top = y - offsetHeight - inset;
+        tooltip.style("left", `${window.scrollX + left}px`)
+          .style("top", `${window.scrollY + (top < inset ? y + inset : top)}px`)
+          .style("opacity", 1);
+      }
+
+      function showAtPointer(event) {
+        show(event.clientX + 15, event.clientY);
+      }
+
+      function hide() {
         tooltip.style("opacity", 0);
+      }
+
+      element.addEventListener("mouseenter", showAtPointer);
+      element.addEventListener("mousemove", showAtPointer);
+      element.addEventListener("mouseleave", hide);
+      element.addEventListener("focus", () => {
+        const rect = element.getBoundingClientRect();
+        show(rect.left + rect.width / 2, rect.top);
       });
-      element.addEventListener("focus", (e) => {
-        const rect = e.target.getBoundingClientRect();
-        tooltip.style("opacity", 1)
-          .html(getHtml())
-          .style("left", (window.scrollX + rect.left + rect.width/2) + "px")
-          .style("top", (window.scrollY + rect.top - 40) + "px");
-      });
-      element.addEventListener("blur", () => {
-        tooltip.style("opacity", 0);
-      });
+      element.addEventListener("blur", hide);
     }
 
     // ----------------------------------------------------
@@ -479,13 +517,15 @@
             if (segment) {
               const valueLabel = `${g.group}, ${sub}: ${g[sub]}`;
               segment.setAttribute("aria-label", `${segment.textContent.trim()}, ${valueLabel}`);
-              bindTooltipEvents(segment, () => valueLabel);
+              bindTooltipEvents(segment, valueLabel);
             }
           });
         });
       };
 
       const onPaint = (canvas, ctx, width, height) => {
+        const sideMargin = Math.min(24, width * 0.05);
+        const margin = { top: 12, right: sideMargin, bottom: 28, left: sideMargin };
         const chartWidth = width - margin.left - margin.right;
         const chartHeight = height - margin.top - margin.bottom;
 
@@ -604,8 +644,13 @@
           const slice = canvas.querySelector(`.donut-slice[data-key="${d.data[0]}"]`);
           if (slice) {
             const [cX, cY] = arc.centroid({ startAngle: currentStart, endAngle: currentEnd });
-            const xPos = centerX + cX - slice.offsetWidth / 2;
+            const labelCenterX = centerX + cX;
+            const xPos = labelCenterX - slice.offsetWidth / 2;
             const yPos = centerY + cY - slice.offsetHeight / 2;
+            const tooltipWidth = Math.min(240, width - 16);
+            const tooltipLeft = Math.max(8, Math.min(labelCenterX - tooltipWidth / 2, width - tooltipWidth - 8));
+            slice.style.setProperty("--tooltip-width", `${tooltipWidth}px`);
+            slice.style.setProperty("--tooltip-offset", `${tooltipLeft + tooltipWidth / 2 - labelCenterX}px`);
             drawLabel(ctx, slice, xPos, yPos);
           }
         });
@@ -642,7 +687,7 @@
           if (segment) {
             const valueLabel = `${d.Country}: ${d.Value}`;
             segment.setAttribute("aria-label", valueLabel);
-            bindTooltipEvents(segment, () => valueLabel);
+            bindTooltipEvents(segment, valueLabel);
           }
         });
       };
@@ -683,7 +728,9 @@
             const cX = centerX + Math.cos(midAngle) * radiusAtVal;
             const cY = centerY + Math.sin(midAngle) * radiusAtVal;
 
-            drawLabel(ctx, segment, cX - segment.offsetWidth/2, cY - segment.offsetHeight/2);
+            const labelX = Math.max(0, Math.min(cX - segment.offsetWidth / 2, width - segment.offsetWidth));
+            const labelY = Math.max(0, Math.min(cY - segment.offsetHeight / 2, height - segment.offsetHeight));
+            drawLabel(ctx, segment, labelX, labelY);
           }
         });
 
