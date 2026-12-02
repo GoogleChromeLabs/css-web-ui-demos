@@ -403,19 +403,7 @@
           <span class="val">100%</span>
           <span class="lbl">Fruit</span>
         </div>
-
-        <!-- Focusable slice labels with descriptions -->
-        <span drawable tabindex="0" role="img" aria-roledescription="chart slice" class="interactive-label donut-slice" data-key="Apple" aria-label="Apple, 35%" aria-describedby="detail-apple">Apple</span>
-        <span drawable tabindex="0" role="img" aria-roledescription="chart slice" class="interactive-label donut-slice" data-key="Blackberry" aria-label="Blackberry, 25%" aria-describedby="detail-blackberry">Blackberry</span>
-        <span drawable tabindex="0" role="img" aria-roledescription="chart slice" class="interactive-label donut-slice" data-key="Durian" aria-label="Durian, 20%" aria-describedby="detail-durian">Durian</span>
-        <span drawable tabindex="0" role="img" aria-roledescription="chart slice" class="interactive-label donut-slice" data-key="Cherry" aria-label="Cherry, 12%" aria-describedby="detail-cherry">Cherry</span>
-        <span drawable tabindex="0" role="img" aria-roledescription="chart slice" class="interactive-label donut-slice" data-key="Fig" aria-label="Fig, 8%" aria-describedby="detail-fig">Fig</span>
       </canvas>
-      <span id="detail-apple" hidden>Apple is a crisp, sweet and juicy pome fruit.</span>
-      <span id="detail-blackberry" hidden>Blackberry is a delicious aggregate bramble fruit.</span>
-      <span id="detail-durian" hidden>Durian is a spiky, highly aromatic tropical fruit.</span>
-      <span id="detail-cherry" hidden>Cherry is a sweet, bright red summer stone fruit.</span>
-      <span id="detail-fig" hidden>Fig is a unique, soft and sweet aggregate flower-fruit.</span>
     </div>
 
     <!-- Card 3: Radial Bar Chart -->
@@ -503,10 +491,10 @@
     }
 
     // Base Canvas setup utility with DPR resize observer
-    function initCanvasChart(canvasId, buildDom, onPaint, fallbackData) {
+    function initCanvasChart(canvasId, buildDom, onPaint, getFallbackData) {
       const canvas = document.getElementById(canvasId);
       if (!supportsCanvasCharts) {
-        showChartData(canvas, fallbackData);
+        showChartData(canvas, getFallbackData(canvas));
         return;
       }
 
@@ -730,36 +718,71 @@
         });
       };
 
-      initCanvasChart("chart1", buildDom, onPaint, {
+      initCanvasChart("chart1", buildDom, onPaint, () => ({
         caption: "Grouped bar chart data",
         columns: ["Quarter", ...subgroups],
         rows: data.map(row => [row.group, ...subgroups.map(product => row[product])])
-      });
+      }));
     }
 
     // ----------------------------------------------------
     // Chart 2: Donut Chart
     // ----------------------------------------------------
     {
-      const data = { Apple: 35, Blackberry: 25, Durian: 20, Cherry: 12, Fig: 8 };
-      const colorMap = {
-        Apple: "#ff00cc",
-        Blackberry: "#7b6888",
-        Durian: "#00d2ff",
-        Cherry: "#ffeb3b",
-        Fig: "#4daf4a"
-      };
+      const data = [
+        {
+          fruit: "Apple", share: 35, color: "#ff00cc",
+          description: "Apple is a crisp, sweet and juicy pome fruit."
+        },
+        {
+          fruit: "Blackberry", share: 25, color: "#7b6888",
+          description: "Blackberry is a delicious aggregate bramble fruit."
+        },
+        {
+          fruit: "Durian", share: 20, color: "#00d2ff",
+          description: "Durian is a spiky, highly aromatic tropical fruit."
+        },
+        {
+          fruit: "Cherry", share: 12, color: "#ffeb3b",
+          description: "Cherry is a sweet, bright red summer stone fruit."
+        },
+        {
+          fruit: "Fig", share: 8, color: "#4daf4a",
+          description: "Fig is a unique, soft and sweet aggregate flower-fruit."
+        }
+      ];
+      const labels = new Map();
+      let slices = [];
+
+      const descriptionId = ({ fruit }) => `chart2-detail-${fruit.toLowerCase()}`;
+      const sliceName = ({ fruit, share }) => `${fruit}, ${share}%`;
 
       const buildDom = (canvas) => {
-        // Slice Interactive Overlays
-        Object.keys(data).forEach(key => {
-          const slice = canvas.querySelector(`.donut-slice[data-key="${key}"]`);
-          if (slice) {
-            const label = `${key}, ${data[key]}%`;
-            const description = document.getElementById(slice.getAttribute("aria-describedby")).textContent;
-            bindTooltipEvents(slice, `${label}. ${description}`);
-          }
-        });
+        d3.select(canvas.parentElement).selectAll(".slice-description")
+          .data(data)
+          .join("span")
+          .attr("class", "slice-description")
+          .attr("id", descriptionId)
+          .attr("hidden", "")
+          .text(d => d.description);
+
+        d3.select(canvas).selectAll(".donut-slice")
+          .data(data)
+          .join("span")
+          .attr("class", "interactive-label donut-slice")
+          .attr("drawable", "")
+          .attr("tabindex", 0)
+          .attr("role", "img")
+          .attr("aria-roledescription", "chart slice")
+          .attr("aria-label", sliceName)
+          .attr("aria-describedby", descriptionId)
+          .text(d => d.fruit)
+          .each(function (d) {
+            labels.set(d, this);
+            bindTooltipEvents(this, `${sliceName(d)}. ${d.description}`);
+          });
+
+        slices = d3.pie().value(d => d.share).sort(null)(data);
       };
 
       const onPaint = (canvas, ctx, width, height) => {
@@ -767,12 +790,10 @@
         const centerX = width / 2;
         const centerY = height / 2;
 
-        const pie = d3.pie().value(d => d[1]).sort(null);
-        const dataReady = pie(Object.entries(data));
         const arc = d3.arc().innerRadius(radius * 0.55).outerRadius(radius * 0.85);
 
         // 1. Render Slices on Canvas
-        dataReady.forEach(d => {
+        slices.forEach(d => {
           const currentStart = d.startAngle * easeOutCubic(animationProgress);
           const currentEnd = d.endAngle * easeOutCubic(animationProgress);
 
@@ -782,7 +803,7 @@
           ctx.arc(centerX, centerY, radius * 0.55, currentEnd - Math.PI/2, currentStart - Math.PI/2, true);
           ctx.closePath();
 
-          ctx.fillStyle = colorMap[d.data[0]];
+          ctx.fillStyle = d.data.color;
           ctx.fill();
 
           ctx.strokeStyle = "rgba(18, 18, 18, 0.5)";
@@ -790,7 +811,7 @@
           ctx.stroke();
 
           // 2. Align DOM overlays at centroid
-          const slice = canvas.querySelector(`.donut-slice[data-key="${d.data[0]}"]`);
+          const slice = labels.get(d.data);
           if (slice) {
             const [cX, cY] = arc.centroid({ startAngle: currentStart, endAngle: currentEnd });
             const xPos = centerX + cX - slice.offsetWidth / 2;
@@ -808,15 +829,11 @@
         }
       };
 
-      initCanvasChart("chart2", buildDom, onPaint, {
+      initCanvasChart("chart2", buildDom, onPaint, () => ({
         caption: "Donut chart data",
         columns: ["Fruit", "Share", "Description"],
-        rows: Object.entries(data).map(([fruit, share]) => [
-          fruit,
-          `${share}%`,
-          document.getElementById(`detail-${fruit.toLowerCase()}`).textContent
-        ])
-      });
+        rows: data.map(({ fruit, share, description }) => [fruit, `${share}%`, description])
+      }));
     }
 
     // ----------------------------------------------------
@@ -891,11 +908,11 @@
         ctx.stroke();
       };
 
-      initCanvasChart("chart3", buildDom, onPaint, {
+      initCanvasChart("chart3", buildDom, onPaint, () => ({
         caption: "Radial bar chart data",
         columns: ["Country", "Value"],
         rows: data.map(({ Country, Value }) => [Country, Value])
-      });
+      }));
     }
 
     // ----------------------------------------------------
