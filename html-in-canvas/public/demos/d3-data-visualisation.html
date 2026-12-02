@@ -86,6 +86,19 @@
       text-align: center;
     }
 
+    .grouped-bar-chart {
+      --prod-a-fill: #fa00c8;
+      --prod-b-fill: #7b6888;
+      --prod-c-fill: #0094b4;
+    }
+
+    @media (prefers-color-scheme: dark) {
+      :root:not(:has(.light-only)) .grouped-bar-chart {
+        --prod-a-fill: #ff00cc;
+        --prod-c-fill: #00d2ff;
+      }
+    }
+
     .chart-legend {
       margin-bottom: 8px;
       font-size: 0.875rem;
@@ -334,7 +347,7 @@
 
   <div class="container" role="main">
     <!-- Card 1: Grouped Bar Chart -->
-    <div class="card" role="region" aria-label="Grouped Bar Chart">
+    <div class="card grouped-bar-chart" role="region" aria-label="Grouped Bar Chart">
       <div class="chart-title">Grouped Bar Chart</div>
       <div id="chart1-legend" class="chart-legend" hidden>
         <ul role="list" aria-label="Products"></ul>
@@ -557,9 +570,9 @@
     // ----------------------------------------------------
     {
       const products = [
-        { key: "a", name: "Prod A", color: "#ff00cc", labelColor: "#000" },
-        { key: "b", name: "Prod B", color: "#7b6888", labelColor: "#fff" },
-        { key: "c", name: "Prod C", color: "#00d2ff", labelColor: "#000" }
+        { key: "a", name: "Prod A", fillProperty: "--prod-a-fill", labelColor: "#000" },
+        { key: "b", name: "Prod B", fillProperty: "--prod-b-fill", labelColor: "#fff" },
+        { key: "c", name: "Prod C", fillProperty: "--prod-c-fill", labelColor: "#000" }
       ];
       const data = [
         {
@@ -610,7 +623,7 @@
         d3.select(legend).select("ul").selectAll("li")
           .data(products)
           .join("li")
-          .style("--series-color", product => product.color)
+          .style("--series-color", product => `var(${product.fillProperty})`)
           .text(product => product.name);
         legend.hidden = false;
 
@@ -642,6 +655,8 @@
           .append("span")
           .attr("class", "bar-text")
           .text(bar => bar.text);
+
+        window.matchMedia("(prefers-color-scheme: dark)").addEventListener("change", () => canvas.requestPaint());
       };
 
       const onPaint = (canvas, ctx, width, height) => {
@@ -657,7 +672,11 @@
         const y = d3.scaleLinear().domain([0, 100]).range([chartHeight, 0]);
 
         // 1. Numbered scale and grid
-        const axisColor = getComputedStyle(canvas).getPropertyValue("--md-sys-color-on-surface-variant").trim();
+        const styles = getComputedStyle(canvas);
+        const axisColor = styles.getPropertyValue("--md-sys-color-on-surface-variant").trim();
+        const barColors = new Map(products.map(product => [
+          product, styles.getPropertyValue(product.fillProperty).trim()
+        ]));
         ctx.save();
         ctx.textAlign = "right";
         ctx.textBaseline = "middle";
@@ -682,7 +701,7 @@
           const barHeight = chartHeight - y(value);
           const barX = margin.left + x0(bar.quarter) + x1(bar.product.name);
           const barY = margin.top + y(value);
-          drawRoundedRect(ctx, barX, barY, barWidth, barHeight, 4, bar.product.color);
+          drawRoundedRect(ctx, barX, barY, barWidth, barHeight, 4, barColors.get(bar.product));
 
           const label = barLabels.get(bar);
           const labelHeight = Math.max(barHeight, 1);
