@@ -182,16 +182,28 @@
       justify-content: center;
     }
 
+    .bar-segment:is(:hover, :focus-visible) {
+      background: transparent;
+      box-shadow: inset 0 0 0 1px #fff, inset 0 0 0 2px #000;
+    }
+
+    .bar-segment:focus-visible {
+      box-shadow: inset 0 0 0 1px #fff, inset 0 0 0 3px #000;
+    }
+
     .bar-text {
       writing-mode: vertical-rl;
       transform: rotate(180deg);
       font-size: 9px;
       font-weight: 700;
-      color: rgba(255, 255, 255, 0.9);
-      text-shadow: 0 1px 2px rgba(0, 0, 0, 0.5);
+      color: #000;
       text-transform: uppercase;
       letter-spacing: 0.5px;
       pointer-events: none;
+    }
+
+    .bar-segment[data-sub="Prod B"] .bar-text {
+      color: #fff;
     }
 
     /* Center element for donut chart */
@@ -237,55 +249,23 @@
       font-weight: 500;
     }
 
-    /* Doughnut Slice Tooltip CSS */
+    /* Keep label contrast independent of the slice color. */
     .donut-slice {
-      position: absolute;
       display: inline-block;
-      overflow: visible; /* Allow tooltip to overflow the button */
+      background-color: #161820;
+      color: #fff;
+      padding: 4px 6px;
+      font-weight: 600;
+      transition: none;
     }
 
-    .donut-slice .donut-tooltip {
-      visibility: hidden;
-      width: var(--tooltip-width, 240px);
-      background-color: rgba(20, 20, 25, 0.95);
-      color: #ffffff;
-      text-align: center;
-      padding: 8px 12px;
-      border-radius: 6px;
-      border: 1.5px solid var(--border-color, var(--md-sys-color-primary));
-      font-size: 11px;
-      font-family: system-ui, -apple-system, sans-serif;
-      white-space: normal;
-      word-wrap: break-word;
-      box-shadow: 0 4px 12px rgba(0, 0, 0, 0.4);
-      font-weight: bold;
-      
-      /* Position the tooltip text above the button */
-      position: absolute;
-      z-index: 100;
-      bottom: 130%;
-      left: calc(50% + var(--tooltip-offset, 0px));
-      transform: translateX(-50%);
-      
-      pointer-events: none; /* Avoid blocking mouse moves */
+    .donut-slice:is(:hover, :focus-visible) {
+      background-color: #fff;
+      color: #161820;
     }
 
-    /* Tooltip arrow */
-    .donut-slice .donut-tooltip::after {
-      content: "";
-      position: absolute;
-      top: 100%; /* Bottom of tooltip */
-      left: calc(50% - var(--tooltip-offset, 0px));
-      margin-left: -5px;
-      border-width: 5px;
-      border-style: solid;
-      border-color: var(--border-color, var(--md-sys-color-primary)) transparent transparent transparent;
-    }
-
-    /* Show tooltip on hover or focus */
-    .donut-slice:hover .donut-tooltip,
-    .donut-slice:focus-visible .donut-tooltip {
-      visibility: visible;
+    .donut-slice:focus-visible {
+      box-shadow: inset 0 0 0 1px #fff, inset 0 0 0 3px #161820;
     }
   </style>
 </head>
@@ -361,25 +341,25 @@
         </div>
 
         <!-- Slice Interactive Overlays with nested HTML/CSS Tooltips -->
-        <button drawable class="interactive-label donut-slice" data-key="Apple" aria-describedby="detail-apple" data-val="35" style="--border-color: #ff00cc;">
+        <button drawable class="interactive-label donut-slice" data-key="Apple" aria-describedby="detail-apple" data-val="35">
           Apple
-          <span class="donut-tooltip"><span aria-hidden="true">Apple (35%): </span><span id="detail-apple">Apple is a crisp, sweet and juicy pome fruit.</span></span>
+          <span id="detail-apple" hidden>Apple is a crisp, sweet and juicy pome fruit.</span>
         </button>
-        <button drawable class="interactive-label donut-slice" data-key="Blackberry" aria-describedby="detail-blackberry" data-val="25" style="--border-color: #7b6888;">
+        <button drawable class="interactive-label donut-slice" data-key="Blackberry" aria-describedby="detail-blackberry" data-val="25">
           Blackberry
-          <span class="donut-tooltip"><span aria-hidden="true">Blackberry (25%): </span><span id="detail-blackberry">Blackberry is a delicious aggregate bramble fruit.</span></span>
+          <span id="detail-blackberry" hidden>Blackberry is a delicious aggregate bramble fruit.</span>
         </button>
-        <button drawable class="interactive-label donut-slice" data-key="Durian" aria-describedby="detail-durian" data-val="20" style="--border-color: #00d2ff;">
+        <button drawable class="interactive-label donut-slice" data-key="Durian" aria-describedby="detail-durian" data-val="20">
           Durian
-          <span class="donut-tooltip"><span aria-hidden="true">Durian (20%): </span><span id="detail-durian">Durian is a spiky, highly aromatic tropical fruit.</span></span>
+          <span id="detail-durian" hidden>Durian is a spiky, highly aromatic tropical fruit.</span>
         </button>
-        <button drawable class="interactive-label donut-slice" data-key="Cherry" aria-describedby="detail-cherry" data-val="12" style="--border-color: #ffeb3b;">
+        <button drawable class="interactive-label donut-slice" data-key="Cherry" aria-describedby="detail-cherry" data-val="12">
           Cherry
-          <span class="donut-tooltip"><span aria-hidden="true">Cherry (12%): </span><span id="detail-cherry">Cherry is a sweet, bright red summer stone fruit.</span></span>
+          <span id="detail-cherry" hidden>Cherry is a sweet, bright red summer stone fruit.</span>
         </button>
-        <button drawable class="interactive-label donut-slice" data-key="Fig" aria-describedby="detail-fig" data-val="8" style="--border-color: #4daf4a;">
+        <button drawable class="interactive-label donut-slice" data-key="Fig" aria-describedby="detail-fig" data-val="8">
           Fig
-          <span class="donut-tooltip"><span aria-hidden="true">Fig (8%): </span><span id="detail-fig">Fig is a unique, soft and sweet aggregate flower-fruit.</span></span>
+          <span id="detail-fig" hidden>Fig is a unique, soft and sweet aggregate flower-fruit.</span>
         </button>
       </canvas>
     </div>
@@ -399,10 +379,11 @@
     </div>
   </div>
 
-  <div class="tooltip" id="tooltip"></div>
+  <div class="tooltip" id="tooltip" aria-hidden="true"></div>
 
   <script>
     const tooltip = d3.select("#tooltip");
+    let tooltipOwner = null;
     let animationProgress = 0;
 
     // Ease function
@@ -460,9 +441,19 @@
       observer.observe(canvas, { box: "device-pixel-content-box" });
     }
 
-    function bindTooltipEvents(element, label) {
+    function hideTooltip() {
+      tooltipOwner = null;
+      tooltip.style("opacity", 0);
+    }
+
+    document.addEventListener("keydown", (event) => {
+      if (event.key === "Escape") hideTooltip();
+    });
+
+    function bindTooltipEvents(element, label, { showOnClick = false } = {}) {
       function show(x, y) {
         const inset = 8;
+        tooltipOwner = element;
         tooltip.text(label);
         const { offsetWidth, offsetHeight } = tooltip.node();
         const viewportWidth = document.documentElement.clientWidth;
@@ -477,18 +468,29 @@
         show(event.clientX + 15, event.clientY);
       }
 
-      function hide() {
-        tooltip.style("opacity", 0);
+      function showAtElement() {
+        const rect = element.getBoundingClientRect();
+        show(rect.left + rect.width / 2, rect.top);
       }
 
       element.addEventListener("mouseenter", showAtPointer);
-      element.addEventListener("mousemove", showAtPointer);
-      element.addEventListener("mouseleave", hide);
-      element.addEventListener("focus", () => {
-        const rect = element.getBoundingClientRect();
-        show(rect.left + rect.width / 2, rect.top);
+      element.addEventListener("mousemove", (event) => {
+        if (tooltipOwner === element) showAtPointer(event);
       });
-      element.addEventListener("blur", hide);
+      element.addEventListener("mouseleave", () => {
+        if (tooltipOwner !== element) return;
+        if (element.matches(":focus-visible")) {
+          showAtElement();
+        } else {
+          hideTooltip();
+        }
+      });
+      element.addEventListener("focus", showAtElement);
+      element.addEventListener("blur", () => {
+        if (tooltipOwner === element) hideTooltip();
+      });
+
+      if (showOnClick) element.addEventListener("click", showAtElement);
     }
 
     // ----------------------------------------------------
@@ -603,12 +605,10 @@
         Object.keys(data).forEach(key => {
           const slice = canvas.querySelector(`.donut-slice[data-key="${key}"]`);
           if (slice) {
-            slice.setAttribute("aria-label", `${key}, ${data[key]}%`);
-            // Minimal repaint triggers on hover/focus for frame synchronization
-            slice.addEventListener("mouseenter", () => canvas.requestPaint());
-            slice.addEventListener("mouseleave", () => canvas.requestPaint());
-            slice.addEventListener("focus", () => canvas.requestPaint());
-            slice.addEventListener("blur", () => canvas.requestPaint());
+            const label = `${key}, ${data[key]}%`;
+            const description = document.getElementById(slice.getAttribute("aria-describedby")).textContent;
+            slice.setAttribute("aria-label", label);
+            bindTooltipEvents(slice, `${label}. ${description}`, { showOnClick: true });
           }
         });
       };
@@ -644,13 +644,8 @@
           const slice = canvas.querySelector(`.donut-slice[data-key="${d.data[0]}"]`);
           if (slice) {
             const [cX, cY] = arc.centroid({ startAngle: currentStart, endAngle: currentEnd });
-            const labelCenterX = centerX + cX;
-            const xPos = labelCenterX - slice.offsetWidth / 2;
+            const xPos = centerX + cX - slice.offsetWidth / 2;
             const yPos = centerY + cY - slice.offsetHeight / 2;
-            const tooltipWidth = Math.min(240, width - 16);
-            const tooltipLeft = Math.max(8, Math.min(labelCenterX - tooltipWidth / 2, width - tooltipWidth - 8));
-            slice.style.setProperty("--tooltip-width", `${tooltipWidth}px`);
-            slice.style.setProperty("--tooltip-offset", `${tooltipLeft + tooltipWidth / 2 - labelCenterX}px`);
             drawLabel(ctx, slice, xPos, yPos);
           }
         });
@@ -693,25 +688,22 @@
       };
 
       const onPaint = (canvas, ctx, width, height) => {
-        const innerRadius = 45;
-        const outerRadius = Math.min(width, height) / 2 - 20;
         const centerX = width / 2;
         const centerY = height / 2;
+        const outerRadius = Math.max(0, Math.min(centerX, centerY) - 20);
+        const innerRadius = Math.min(45, outerRadius);
 
         const x = d3.scaleBand().range([0, 2 * Math.PI]).domain(data.map(d => d.Country));
         const y = d3.scaleRadial().range([innerRadius, outerRadius]).domain([0, 100]);
 
-        data.forEach(d => {
-          const val = d.Value * easeOutCubic(animationProgress);
-          const startAngle = x(d.Country) - Math.PI / 2;
+        data.forEach(({ Country, Value }) => {
+          const startAngle = x(Country) - Math.PI / 2;
           const endAngle = startAngle + x.bandwidth();
-          const innerR = innerRadius;
-          const outerR = y(val);
+          const barRadius = y(Value * easeOutCubic(animationProgress));
 
-          // Draw curved radial segment
           ctx.beginPath();
-          ctx.arc(centerX, centerY, outerR, startAngle, endAngle);
-          ctx.arc(centerX, centerY, innerR, endAngle, startAngle, true);
+          ctx.arc(centerX, centerY, barRadius, startAngle, endAngle);
+          ctx.arc(centerX, centerY, innerRadius, endAngle, startAngle, true);
           ctx.closePath();
 
           ctx.fillStyle = "rgba(105, 179, 162, 0.85)";
@@ -720,17 +712,18 @@
           ctx.lineWidth = 1;
           ctx.stroke();
 
-          // Align DOM Interactive overlay at end of the radial bar
-          const segment = canvas.querySelector(`.radial-segment[data-country="${d.Country}"]`);
-          if (segment) {
-            const midAngle = startAngle + x.bandwidth() / 2;
-            const radiusAtVal = outerR + 10;
-            const cX = centerX + Math.cos(midAngle) * radiusAtVal;
-            const cY = centerY + Math.sin(midAngle) * radiusAtVal;
-
-            const labelX = Math.max(0, Math.min(cX - segment.offsetWidth / 2, width - segment.offsetWidth));
-            const labelY = Math.max(0, Math.min(cY - segment.offsetHeight / 2, height - segment.offsetHeight));
-            drawLabel(ctx, segment, labelX, labelY);
+          const label = canvas.querySelector(`.radial-segment[data-country="${Country}"]`);
+          if (label) {
+            const midAngle = (startAngle + endAngle) / 2;
+            const dx = Math.cos(midAngle);
+            const dy = Math.sin(midAngle);
+            const halfWidth = label.offsetWidth / 2;
+            const halfHeight = label.offsetHeight / 2;
+            // Leave a few pixels between the wedge and the nearest edge of the label.
+            const labelRadius = barRadius + Math.abs(dx) * halfWidth + Math.abs(dy) * halfHeight + 4;
+            const labelX = Math.max(0, Math.min(centerX + dx * labelRadius - halfWidth, width - label.offsetWidth));
+            const labelY = Math.max(0, Math.min(centerY + dy * labelRadius - halfHeight, height - label.offsetHeight));
+            drawLabel(ctx, label, labelX, labelY);
           }
         });
 
