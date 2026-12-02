@@ -86,6 +86,32 @@
       text-align: center;
     }
 
+    .chart-legend {
+      margin-bottom: 8px;
+      font-size: 0.875rem;
+    }
+
+    .chart-legend ul {
+      display: flex;
+      flex-wrap: wrap;
+      gap: 4px 14px;
+      list-style: none;
+    }
+
+    .chart-legend li {
+      display: flex;
+      align-items: center;
+      gap: 6px;
+    }
+
+    .chart-legend li::before {
+      content: "";
+      width: 12px;
+      height: 12px;
+      border-radius: 3px;
+      background-color: var(--series-color);
+    }
+
     .chart-fallback-note {
       text-align: center;
       margin: 0 16px 20px;
@@ -307,6 +333,9 @@
     <!-- Card 1: Grouped Bar Chart -->
     <div class="card" role="region" aria-label="Grouped Bar Chart">
       <div class="chart-title">Grouped Bar Chart</div>
+      <div id="chart1-legend" class="chart-legend" hidden>
+        <ul role="list" aria-label="Products"></ul>
+      </div>
       <canvas id="chart1" class="chart-canvas" content="drawable" layoutsubtree>
         <!-- Axis Labels -->
         <span drawable class="interactive-label group-label" data-group="Q1">Q1</span>
@@ -589,6 +618,16 @@
       };
 
       const buildDom = (canvas) => {
+        const legend = document.getElementById("chart1-legend");
+        const seriesList = legend.querySelector("ul");
+        for (const product of subgroups) {
+          const item = document.createElement("li");
+          item.textContent = product;
+          item.style.setProperty("--series-color", colorMap[product]);
+          seriesList.append(item);
+        }
+        legend.hidden = false;
+
         data.forEach(g => {
           subgroups.forEach(sub => {
             const segment = canvas.querySelector(`.bar-segment[data-group="${g.group}"][data-sub="${sub}"]`);
@@ -602,8 +641,10 @@
       };
 
       const onPaint = (canvas, ctx, width, height) => {
-        const sideMargin = Math.min(24, width * 0.05);
-        const margin = { top: 12, right: sideMargin, bottom: 28, left: sideMargin };
+        ctx.font = "11px system-ui, sans-serif";
+        const tickPadding = 7;
+        const leftMargin = Math.ceil(ctx.measureText("100").width) + tickPadding + 2;
+        const margin = { top: 12, right: Math.min(24, width * 0.05), bottom: 28, left: leftMargin };
         const chartWidth = width - margin.left - margin.right;
         const chartHeight = height - margin.top - margin.bottom;
 
@@ -611,15 +652,24 @@
         const x1 = d3.scaleBand().domain(subgroups).range([0, x0.bandwidth()]).padding(0.08);
         const y = d3.scaleLinear().domain([0, 100]).range([chartHeight, 0]);
 
-        // 1. Background Grid
-        ctx.strokeStyle = "rgba(255, 255, 255, 0.06)";
-        [25, 50, 75, 100].forEach(val => {
-          const yPos = margin.top + y(val);
+        // 1. Numbered scale and grid
+        const axisColor = getComputedStyle(canvas).getPropertyValue("--md-sys-color-on-surface-variant").trim();
+        ctx.save();
+        ctx.textAlign = "right";
+        ctx.textBaseline = "middle";
+        ctx.fillStyle = axisColor;
+        ctx.strokeStyle = axisColor;
+        for (const value of [0, 25, 50, 75, 100]) {
+          const tickY = margin.top + y(value);
+          ctx.globalAlpha = 1;
+          ctx.fillText(String(value), margin.left - tickPadding, tickY);
+          ctx.globalAlpha = value === 0 ? 0.55 : 0.2;
           ctx.beginPath();
-          ctx.moveTo(margin.left, yPos);
-          ctx.lineTo(margin.left + chartWidth, yPos);
+          ctx.moveTo(margin.left, tickY);
+          ctx.lineTo(margin.left + chartWidth, tickY);
           ctx.stroke();
-        });
+        }
+        ctx.restore();
 
         // 2. Draw Bars & Sync Overlays
         data.forEach(g => {
@@ -633,7 +683,7 @@
             // Draw rounded bar
             drawRoundedRect(ctx, barX, barY, barW, barH, 4, colorMap[sub]);
 
-            // Find & sync corresponding DOM button overlay
+            // Draw the corresponding focusable bar label
             const segment = canvas.querySelector(`.bar-segment[data-group="${g.group}"][data-sub="${sub}"]`);
             if (segment) {
               segment.style.width = `${barW}px`;
@@ -643,13 +693,15 @@
           });
         });
 
-        // 3. Draw axes
-        ctx.strokeStyle = "rgba(255, 255, 255, 0.2)";
+        // 3. Draw the vertical axis
+        ctx.save();
+        ctx.strokeStyle = axisColor;
+        ctx.globalAlpha = 0.55;
         ctx.beginPath();
         ctx.moveTo(margin.left, margin.top);
         ctx.lineTo(margin.left, margin.top + chartHeight);
-        ctx.lineTo(margin.left + chartWidth, margin.top + chartHeight);
         ctx.stroke();
+        ctx.restore();
 
         // 4. Sync group labels
         canvas.querySelectorAll(".group-label").forEach(lbl => {
