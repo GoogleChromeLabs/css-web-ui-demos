@@ -318,6 +318,13 @@
     .donut-slice:focus-visible {
       box-shadow: inset 0 0 0 1px #fff, inset 0 0 0 3px #161820;
     }
+
+    @media (forced-colors: active) {
+      .interactive-label:focus-visible {
+        outline: 2px solid CanvasText;
+        outline-offset: -2px;
+      }
+    }
   </style>
 </head>
 
@@ -436,6 +443,7 @@
     let tooltipOwner = null;
     let hoveredMark = null;
     let focusedMark = null;
+    let preferFocusedMark = false;
     let tooltipHovered = false;
     let animationProgress = 0;
 
@@ -548,7 +556,8 @@
     }
 
     function updateTooltip() {
-      const mark = hoveredMark ?? (tooltipHovered ? tooltipOwner : focusedMark);
+      const pointerMark = hoveredMark ?? (tooltipHovered ? tooltipOwner : null);
+      const mark = preferFocusedMark ? focusedMark ?? pointerMark : pointerMark ?? focusedMark;
       if (tooltipOwner !== mark) {
         tooltipOwner = mark;
         tooltip.textContent = mark?.label ?? "";
@@ -569,6 +578,7 @@
       if (event.key !== "Escape" || !tooltipOwner) return;
       hoveredMark = null;
       focusedMark = null;
+      preferFocusedMark = false;
       tooltipHovered = false;
       updateTooltip();
     });
@@ -581,6 +591,11 @@
         hoveredMark = mark;
         updateTooltip();
       });
+      element.addEventListener("mousemove", () => {
+        if (!preferFocusedMark || hoveredMark !== mark) return;
+        preferFocusedMark = false;
+        updateTooltip();
+      });
       element.addEventListener("mouseleave", (event) => {
         if (hoveredMark !== mark) return;
         tooltipHovered = tooltip.contains(event.relatedTarget);
@@ -589,11 +604,14 @@
       });
       element.addEventListener("focus", () => {
         focusedMark = mark;
+        preferFocusedMark = true;
+        tooltipHovered = false;
         updateTooltip();
       });
       element.addEventListener("blur", () => {
         if (focusedMark !== mark) return;
         focusedMark = null;
+        preferFocusedMark = false;
         updateTooltip();
       });
     }
