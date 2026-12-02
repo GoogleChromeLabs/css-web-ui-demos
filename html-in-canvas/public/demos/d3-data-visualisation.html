@@ -248,14 +248,10 @@
       transform: rotate(180deg);
       font-size: 9px;
       font-weight: 700;
-      color: #000;
+      color: var(--bar-label-color);
       text-transform: uppercase;
       letter-spacing: 0.5px;
       pointer-events: none;
-    }
-
-    .bar-segment[data-sub="Prod B"] .bar-text {
-      color: #fff;
     }
 
     /* Center element for donut chart */
@@ -343,55 +339,7 @@
       <div id="chart1-legend" class="chart-legend" hidden>
         <ul role="list" aria-label="Products"></ul>
       </div>
-      <canvas id="chart1" class="chart-canvas" content="drawable" layoutsubtree>
-        <!-- Axis Labels -->
-        <span drawable class="interactive-label group-label" data-group="Q1">Q1</span>
-        <span drawable class="interactive-label group-label" data-group="Q2">Q2</span>
-        <span drawable class="interactive-label group-label" data-group="Q3">Q3</span>
-        <span drawable class="interactive-label group-label" data-group="Q4">Q4</span>
-
-        <!-- Focusable chart bars -->
-        <!-- Q1 -->
-        <span drawable tabindex="0" role="img" aria-roledescription="chart bar" class="interactive-label bar-segment" data-group="Q1" data-sub="Prod A" data-val="15">
-          <span class="bar-text">a bit</span>
-        </span>
-        <span drawable tabindex="0" role="img" aria-roledescription="chart bar" class="interactive-label bar-segment" data-group="Q1" data-sub="Prod B" data-val="55">
-          <span class="bar-text">average</span>
-        </span>
-        <span drawable tabindex="0" role="img" aria-roledescription="chart bar" class="interactive-label bar-segment" data-group="Q1" data-sub="Prod C" data-val="65">
-          <span class="bar-text">a lot</span>
-        </span>
-        <!-- Q2 -->
-        <span drawable tabindex="0" role="img" aria-roledescription="chart bar" class="interactive-label bar-segment" data-group="Q2" data-sub="Prod A" data-val="50">
-          <span class="bar-text">average</span>
-        </span>
-        <span drawable tabindex="0" role="img" aria-roledescription="chart bar" class="interactive-label bar-segment" data-group="Q2" data-sub="Prod B" data-val="25">
-          <span class="bar-text">a bit</span>
-        </span>
-        <span drawable tabindex="0" role="img" aria-roledescription="chart bar" class="interactive-label bar-segment" data-group="Q2" data-sub="Prod C" data-val="75">
-          <span class="bar-text">a lot</span>
-        </span>
-        <!-- Q3 -->
-        <span drawable tabindex="0" role="img" aria-roledescription="chart bar" class="interactive-label bar-segment" data-group="Q3" data-sub="Prod A" data-val="85">
-          <span class="bar-text">a lot</span>
-        </span>
-        <span drawable tabindex="0" role="img" aria-roledescription="chart bar" class="interactive-label bar-segment" data-group="Q3" data-sub="Prod B" data-val="65">
-          <span class="bar-text">a lot</span>
-        </span>
-        <span drawable tabindex="0" role="img" aria-roledescription="chart bar" class="interactive-label bar-segment" data-group="Q3" data-sub="Prod C" data-val="20">
-          <span class="bar-text">a bit</span>
-        </span>
-        <!-- Q4 -->
-        <span drawable tabindex="0" role="img" aria-roledescription="chart bar" class="interactive-label bar-segment" data-group="Q4" data-sub="Prod A" data-val="70">
-          <span class="bar-text">a lot</span>
-        </span>
-        <span drawable tabindex="0" role="img" aria-roledescription="chart bar" class="interactive-label bar-segment" data-group="Q4" data-sub="Prod B" data-val="50">
-          <span class="bar-text">average</span>
-        </span>
-        <span drawable tabindex="0" role="img" aria-roledescription="chart bar" class="interactive-label bar-segment" data-group="Q4" data-sub="Prod C" data-val="80">
-          <span class="bar-text">a lot</span>
-        </span>
-      </canvas>
+      <canvas id="chart1" class="chart-canvas" content="drawable" layoutsubtree></canvas>
     </div>
 
     <!-- Card 2: Donut Chart -->
@@ -608,42 +556,92 @@
     // Chart 1: Grouped Bar Chart
     // ----------------------------------------------------
     {
-      const groups = ["Q1", "Q2", "Q3", "Q4"];
-      const subgroups = ["Prod A", "Prod B", "Prod C"];
-      const data = [
-        { group: "Q1", "Prod A": 15, "Prod B": 55, "Prod C": 65 },
-        { group: "Q2", "Prod A": 50, "Prod B": 25, "Prod C": 75 },
-        { group: "Q3", "Prod A": 85, "Prod B": 65, "Prod C": 20 },
-        { group: "Q4", "Prod A": 70, "Prod B": 50, "Prod C": 80 }
+      const products = [
+        { key: "a", name: "Prod A", color: "#ff00cc", labelColor: "#000" },
+        { key: "b", name: "Prod B", color: "#7b6888", labelColor: "#fff" },
+        { key: "c", name: "Prod C", color: "#00d2ff", labelColor: "#000" }
       ];
-
-      const colorMap = {
-        "Prod A": "#ff00cc",
-        "Prod B": "#7b6888",
-        "Prod C": "#00d2ff"
-      };
+      const data = [
+        {
+          quarter: "Q1",
+          values: {
+            a: { value: 15, text: "a bit" },
+            b: { value: 55, text: "average" },
+            c: { value: 65, text: "a lot" }
+          }
+        },
+        {
+          quarter: "Q2",
+          values: {
+            a: { value: 50, text: "average" },
+            b: { value: 25, text: "a bit" },
+            c: { value: 75, text: "a lot" }
+          }
+        },
+        {
+          quarter: "Q3",
+          values: {
+            a: { value: 85, text: "a lot" },
+            b: { value: 65, text: "a lot" },
+            c: { value: 20, text: "a bit" }
+          }
+        },
+        {
+          quarter: "Q4",
+          values: {
+            a: { value: 70, text: "a lot" },
+            b: { value: 50, text: "average" },
+            c: { value: 80, text: "a lot" }
+          }
+        }
+      ];
+      const quarters = data.map(d => d.quarter);
+      const productNames = products.map(product => product.name);
+      const bars = data.flatMap(({ quarter, values }) => products.map(product => ({
+        quarter,
+        product,
+        ...values[product.key]
+      })));
+      const barLabels = new Map();
+      const quarterLabels = new Map();
 
       const buildDom = (canvas) => {
         const legend = document.getElementById("chart1-legend");
-        const seriesList = legend.querySelector("ul");
-        for (const product of subgroups) {
-          const item = document.createElement("li");
-          item.textContent = product;
-          item.style.setProperty("--series-color", colorMap[product]);
-          seriesList.append(item);
-        }
+        d3.select(legend).select("ul").selectAll("li")
+          .data(products)
+          .join("li")
+          .style("--series-color", product => product.color)
+          .text(product => product.name);
         legend.hidden = false;
 
-        data.forEach(g => {
-          subgroups.forEach(sub => {
-            const segment = canvas.querySelector(`.bar-segment[data-group="${g.group}"][data-sub="${sub}"]`);
-            if (segment) {
-              const valueLabel = `${g.group}, ${sub}: ${g[sub]}`;
-              segment.setAttribute("aria-label", `${segment.textContent.trim()}, ${valueLabel}`);
-              bindTooltipEvents(segment, valueLabel);
-            }
+        d3.select(canvas).selectAll(".group-label")
+          .data(quarters)
+          .join("span")
+          .attr("class", "interactive-label group-label")
+          .attr("drawable", "")
+          .text(quarter => quarter)
+          .each(function (quarter) {
+            quarterLabels.set(quarter, this);
           });
-        });
+
+        d3.select(canvas).selectAll(".bar-segment")
+          .data(bars)
+          .join("span")
+          .attr("class", "interactive-label bar-segment")
+          .attr("drawable", "")
+          .attr("tabindex", 0)
+          .attr("role", "img")
+          .attr("aria-roledescription", "chart bar")
+          .style("--bar-label-color", bar => bar.product.labelColor)
+          .each(function (bar) {
+            const valueLabel = `${bar.quarter}, ${bar.product.name}: ${bar.value}`;
+            this.setAttribute("aria-label", `${bar.text}, ${valueLabel}`);
+            barLabels.set(bar, this);
+            bindTooltipEvents(this, valueLabel);
+          })
+          .append("span")
+          .attr("class", "bar-text")
+          .text(bar => bar.text);
       };
 
       const onPaint = (canvas, ctx, width, height) => {
@@ -654,8 +652,8 @@
         const chartWidth = width - margin.left - margin.right;
         const chartHeight = height - margin.top - margin.bottom;
 
-        const x0 = d3.scaleBand().domain(groups).range([0, chartWidth]).padding(0.25);
-        const x1 = d3.scaleBand().domain(subgroups).range([0, x0.bandwidth()]).padding(0.08);
+        const x0 = d3.scaleBand().domain(quarters).range([0, chartWidth]).padding(0.25);
+        const x1 = d3.scaleBand().domain(productNames).range([0, x0.bandwidth()]).padding(0.08);
         const y = d3.scaleLinear().domain([0, 100]).range([chartHeight, 0]);
 
         // 1. Numbered scale and grid
@@ -677,27 +675,21 @@
         }
         ctx.restore();
 
-        // 2. Draw Bars & Sync Overlays
-        data.forEach(g => {
-          subgroups.forEach(sub => {
-            const val = g[sub] * easeOutCubic(animationProgress);
-            const barW = x1.bandwidth();
-            const barH = chartHeight - y(val);
-            const barX = margin.left + x0(g.group) + x1(sub);
-            const barY = margin.top + y(val);
+        // 2. Draw bars and their focusable labels
+        const barWidth = x1.bandwidth();
+        for (const bar of bars) {
+          const value = bar.value * easeOutCubic(animationProgress);
+          const barHeight = chartHeight - y(value);
+          const barX = margin.left + x0(bar.quarter) + x1(bar.product.name);
+          const barY = margin.top + y(value);
+          drawRoundedRect(ctx, barX, barY, barWidth, barHeight, 4, bar.product.color);
 
-            // Draw rounded bar
-            drawRoundedRect(ctx, barX, barY, barW, barH, 4, colorMap[sub]);
-
-            // Draw the corresponding focusable bar label
-            const segment = canvas.querySelector(`.bar-segment[data-group="${g.group}"][data-sub="${sub}"]`);
-            if (segment) {
-              segment.style.width = `${barW}px`;
-              segment.style.height = `${Math.max(barH, 1)}px`;
-              drawLabel(ctx, segment, barX, barY, barW, Math.max(barH, 1));
-            }
-          });
-        });
+          const label = barLabels.get(bar);
+          const labelHeight = Math.max(barHeight, 1);
+          label.style.width = `${barWidth}px`;
+          label.style.height = `${labelHeight}px`;
+          drawLabel(ctx, label, barX, barY, barWidth, labelHeight);
+        }
 
         // 3. Draw the vertical axis
         ctx.save();
@@ -709,19 +701,21 @@
         ctx.stroke();
         ctx.restore();
 
-        // 4. Sync group labels
-        canvas.querySelectorAll(".group-label").forEach(lbl => {
-          const g = lbl.dataset.group;
-          const xPos = margin.left + x0(g) + x0.bandwidth() / 2 - lbl.offsetWidth / 2;
-          const yPos = margin.top + chartHeight + 8;
-          drawLabel(ctx, lbl, xPos, yPos);
-        });
+        // 4. Draw quarter labels
+        const labelY = margin.top + chartHeight + 8;
+        for (const [quarter, label] of quarterLabels) {
+          const labelX = margin.left + x0(quarter) + (x0.bandwidth() - label.offsetWidth) / 2;
+          drawLabel(ctx, label, labelX, labelY);
+        }
       };
 
       initCanvasChart("chart1", buildDom, onPaint, () => ({
         caption: "Grouped bar chart data",
-        columns: ["Quarter", ...subgroups],
-        rows: data.map(row => [row.group, ...subgroups.map(product => row[product])])
+        columns: ["Quarter", ...productNames],
+        rows: data.map(({ quarter, values }) => [
+          quarter,
+          ...products.map(product => values[product.key].value)
+        ])
       }));
     }
 
