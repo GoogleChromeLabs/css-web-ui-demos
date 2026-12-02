@@ -172,6 +172,7 @@
     }
 
     .bar-segment {
+      cursor: help;
       border: none;
       background: transparent;
       padding: 0;
@@ -252,6 +253,7 @@
     /* Keep label contrast independent of the slice color. */
     .donut-slice {
       display: inline-block;
+      cursor: help;
       background-color: #161820;
       color: #fff;
       padding: 4px 6px;
@@ -286,47 +288,47 @@
         <span drawable class="interactive-label group-label" data-group="Q3">Q3</span>
         <span drawable class="interactive-label group-label" data-group="Q4">Q4</span>
 
-        <!-- Interactive hover segments -->
+        <!-- Focusable chart bars -->
         <!-- Q1 -->
-        <button drawable class="interactive-label bar-segment" data-group="Q1" data-sub="Prod A" data-val="15">
+        <span drawable tabindex="0" role="img" aria-roledescription="chart bar" class="interactive-label bar-segment" data-group="Q1" data-sub="Prod A" data-val="15">
           <span class="bar-text">a bit</span>
-        </button>
-        <button drawable class="interactive-label bar-segment" data-group="Q1" data-sub="Prod B" data-val="55">
+        </span>
+        <span drawable tabindex="0" role="img" aria-roledescription="chart bar" class="interactive-label bar-segment" data-group="Q1" data-sub="Prod B" data-val="55">
           <span class="bar-text">average</span>
-        </button>
-        <button drawable class="interactive-label bar-segment" data-group="Q1" data-sub="Prod C" data-val="65">
+        </span>
+        <span drawable tabindex="0" role="img" aria-roledescription="chart bar" class="interactive-label bar-segment" data-group="Q1" data-sub="Prod C" data-val="65">
           <span class="bar-text">a lot</span>
-        </button>
+        </span>
         <!-- Q2 -->
-        <button drawable class="interactive-label bar-segment" data-group="Q2" data-sub="Prod A" data-val="50">
+        <span drawable tabindex="0" role="img" aria-roledescription="chart bar" class="interactive-label bar-segment" data-group="Q2" data-sub="Prod A" data-val="50">
           <span class="bar-text">average</span>
-        </button>
-        <button drawable class="interactive-label bar-segment" data-group="Q2" data-sub="Prod B" data-val="25">
+        </span>
+        <span drawable tabindex="0" role="img" aria-roledescription="chart bar" class="interactive-label bar-segment" data-group="Q2" data-sub="Prod B" data-val="25">
           <span class="bar-text">a bit</span>
-        </button>
-        <button drawable class="interactive-label bar-segment" data-group="Q2" data-sub="Prod C" data-val="75">
+        </span>
+        <span drawable tabindex="0" role="img" aria-roledescription="chart bar" class="interactive-label bar-segment" data-group="Q2" data-sub="Prod C" data-val="75">
           <span class="bar-text">a lot</span>
-        </button>
+        </span>
         <!-- Q3 -->
-        <button drawable class="interactive-label bar-segment" data-group="Q3" data-sub="Prod A" data-val="85">
+        <span drawable tabindex="0" role="img" aria-roledescription="chart bar" class="interactive-label bar-segment" data-group="Q3" data-sub="Prod A" data-val="85">
           <span class="bar-text">a lot</span>
-        </button>
-        <button drawable class="interactive-label bar-segment" data-group="Q3" data-sub="Prod B" data-val="65">
+        </span>
+        <span drawable tabindex="0" role="img" aria-roledescription="chart bar" class="interactive-label bar-segment" data-group="Q3" data-sub="Prod B" data-val="65">
           <span class="bar-text">a lot</span>
-        </button>
-        <button drawable class="interactive-label bar-segment" data-group="Q3" data-sub="Prod C" data-val="20">
+        </span>
+        <span drawable tabindex="0" role="img" aria-roledescription="chart bar" class="interactive-label bar-segment" data-group="Q3" data-sub="Prod C" data-val="20">
           <span class="bar-text">a bit</span>
-        </button>
+        </span>
         <!-- Q4 -->
-        <button drawable class="interactive-label bar-segment" data-group="Q4" data-sub="Prod A" data-val="70">
+        <span drawable tabindex="0" role="img" aria-roledescription="chart bar" class="interactive-label bar-segment" data-group="Q4" data-sub="Prod A" data-val="70">
           <span class="bar-text">a lot</span>
-        </button>
-        <button drawable class="interactive-label bar-segment" data-group="Q4" data-sub="Prod B" data-val="50">
+        </span>
+        <span drawable tabindex="0" role="img" aria-roledescription="chart bar" class="interactive-label bar-segment" data-group="Q4" data-sub="Prod B" data-val="50">
           <span class="bar-text">average</span>
-        </button>
-        <button drawable class="interactive-label bar-segment" data-group="Q4" data-sub="Prod C" data-val="80">
+        </span>
+        <span drawable tabindex="0" role="img" aria-roledescription="chart bar" class="interactive-label bar-segment" data-group="Q4" data-sub="Prod C" data-val="80">
           <span class="bar-text">a lot</span>
-        </button>
+        </span>
       </canvas>
     </div>
 
@@ -340,28 +342,18 @@
           <span class="lbl">Fruit</span>
         </div>
 
-        <!-- Slice Interactive Overlays with nested HTML/CSS Tooltips -->
-        <button drawable class="interactive-label donut-slice" data-key="Apple" aria-describedby="detail-apple" data-val="35">
-          Apple
-          <span id="detail-apple" hidden>Apple is a crisp, sweet and juicy pome fruit.</span>
-        </button>
-        <button drawable class="interactive-label donut-slice" data-key="Blackberry" aria-describedby="detail-blackberry" data-val="25">
-          Blackberry
-          <span id="detail-blackberry" hidden>Blackberry is a delicious aggregate bramble fruit.</span>
-        </button>
-        <button drawable class="interactive-label donut-slice" data-key="Durian" aria-describedby="detail-durian" data-val="20">
-          Durian
-          <span id="detail-durian" hidden>Durian is a spiky, highly aromatic tropical fruit.</span>
-        </button>
-        <button drawable class="interactive-label donut-slice" data-key="Cherry" aria-describedby="detail-cherry" data-val="12">
-          Cherry
-          <span id="detail-cherry" hidden>Cherry is a sweet, bright red summer stone fruit.</span>
-        </button>
-        <button drawable class="interactive-label donut-slice" data-key="Fig" aria-describedby="detail-fig" data-val="8">
-          Fig
-          <span id="detail-fig" hidden>Fig is a unique, soft and sweet aggregate flower-fruit.</span>
-        </button>
+        <!-- Focusable slice labels with descriptions -->
+        <span drawable tabindex="0" role="img" aria-roledescription="chart slice" class="interactive-label donut-slice" data-key="Apple" aria-label="Apple, 35%" aria-describedby="detail-apple">Apple</span>
+        <span drawable tabindex="0" role="img" aria-roledescription="chart slice" class="interactive-label donut-slice" data-key="Blackberry" aria-label="Blackberry, 25%" aria-describedby="detail-blackberry">Blackberry</span>
+        <span drawable tabindex="0" role="img" aria-roledescription="chart slice" class="interactive-label donut-slice" data-key="Durian" aria-label="Durian, 20%" aria-describedby="detail-durian">Durian</span>
+        <span drawable tabindex="0" role="img" aria-roledescription="chart slice" class="interactive-label donut-slice" data-key="Cherry" aria-label="Cherry, 12%" aria-describedby="detail-cherry">Cherry</span>
+        <span drawable tabindex="0" role="img" aria-roledescription="chart slice" class="interactive-label donut-slice" data-key="Fig" aria-label="Fig, 8%" aria-describedby="detail-fig">Fig</span>
       </canvas>
+      <span id="detail-apple" hidden>Apple is a crisp, sweet and juicy pome fruit.</span>
+      <span id="detail-blackberry" hidden>Blackberry is a delicious aggregate bramble fruit.</span>
+      <span id="detail-durian" hidden>Durian is a spiky, highly aromatic tropical fruit.</span>
+      <span id="detail-cherry" hidden>Cherry is a sweet, bright red summer stone fruit.</span>
+      <span id="detail-fig" hidden>Fig is a unique, soft and sweet aggregate flower-fruit.</span>
     </div>
 
     <!-- Card 3: Radial Bar Chart -->
@@ -450,7 +442,7 @@
       if (event.key === "Escape") hideTooltip();
     });
 
-    function bindTooltipEvents(element, label, { showOnClick = false } = {}) {
+    function bindTooltipEvents(element, label) {
       function show(x, y) {
         const inset = 8;
         tooltipOwner = element;
@@ -489,8 +481,6 @@
       element.addEventListener("blur", () => {
         if (tooltipOwner === element) hideTooltip();
       });
-
-      if (showOnClick) element.addEventListener("click", showAtElement);
     }
 
     // ----------------------------------------------------
@@ -607,8 +597,7 @@
           if (slice) {
             const label = `${key}, ${data[key]}%`;
             const description = document.getElementById(slice.getAttribute("aria-describedby")).textContent;
-            slice.setAttribute("aria-label", label);
-            bindTooltipEvents(slice, `${label}. ${description}`, { showOnClick: true });
+            bindTooltipEvents(slice, `${label}. ${description}`);
           }
         });
       };
