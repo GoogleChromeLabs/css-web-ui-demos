@@ -86,6 +86,31 @@
       text-align: center;
     }
 
+    .chart-fallback-note {
+      text-align: center;
+      margin: 0 16px 20px;
+    }
+
+    .chart-data {
+      width: 100%;
+      border-collapse: collapse;
+      color: var(--md-sys-color-on-surface);
+      font-size: 0.875rem;
+    }
+
+    .chart-data caption {
+      text-align: left;
+      margin-bottom: 8px;
+    }
+
+    .chart-data th,
+    .chart-data td {
+      padding: 6px 4px;
+      border-bottom: 1px solid var(--md-sys-color-outline-variant);
+      text-align: left;
+      vertical-align: top;
+    }
+
     .chart-canvas {
       width: 100%;
       height: 300px;
@@ -276,6 +301,9 @@
 
   <h1>D3.js Visualization Showcase</h1>
   <div class="subtitle">D3.js charts rendered with HTML-in-Canvas</div>
+  <p id="chart-fallback-note" class="chart-fallback-note" hidden>
+    Interactive charts are unavailable. The tables below show the chart data.
+  </p>
 
   <div class="container" role="main">
     <!-- Card 1: Grouped Bar Chart -->
@@ -374,7 +402,10 @@
   <div class="tooltip" id="tooltip" aria-hidden="true"></div>
 
   <script>
-    const tooltip = d3.select("#tooltip");
+    const supportsCanvasCharts = Boolean(window.d3)
+      && typeof HTMLCanvasElement.prototype.requestPaint === "function"
+      && typeof window.CanvasRenderingContext2D?.prototype.drawElementImage === "function";
+    const tooltip = supportsCanvasCharts ? d3.select("#tooltip") : null;
     let tooltipOwner = null;
     let animationProgress = 0;
 
@@ -405,9 +436,42 @@
       ctx.drawElementImage(element, x, y, width, height);
     }
 
+    function showChartData(canvas, { caption, columns, rows }) {
+      const table = document.createElement("table");
+      table.className = "chart-data";
+      table.createCaption().textContent = caption;
+
+      const header = table.createTHead().insertRow();
+      for (const column of columns) {
+        const cell = document.createElement("th");
+        cell.scope = "col";
+        cell.textContent = column;
+        header.append(cell);
+      }
+
+      const body = table.createTBody();
+      for (const [label, ...values] of rows) {
+        const row = body.insertRow();
+        const heading = document.createElement("th");
+        heading.scope = "row";
+        heading.textContent = label;
+        row.append(heading);
+        for (const value of values) {
+          row.insertCell().textContent = value;
+        }
+      }
+
+      canvas.replaceWith(table);
+    }
+
     // Base Canvas setup utility with DPR resize observer
-    function initCanvasChart(canvasId, buildDom, onPaint) {
+    function initCanvasChart(canvasId, buildDom, onPaint, fallbackData) {
       const canvas = document.getElementById(canvasId);
+      if (!supportsCanvasCharts) {
+        showChartData(canvas, fallbackData);
+        return;
+      }
+
       const ctx = canvas.getContext("2d");
 
       // Build interactive DOM elements inside the canvas
@@ -435,7 +499,7 @@
 
     function hideTooltip() {
       tooltipOwner = null;
-      tooltip.style("opacity", 0);
+      tooltip?.style("opacity", 0);
     }
 
     document.addEventListener("keydown", (event) => {
@@ -574,7 +638,11 @@
         });
       };
 
-      initCanvasChart("chart1", buildDom, onPaint);
+      initCanvasChart("chart1", buildDom, onPaint, {
+        caption: "Grouped bar chart data",
+        columns: ["Quarter", ...subgroups],
+        rows: data.map(row => [row.group, ...subgroups.map(product => row[product])])
+      });
     }
 
     // ----------------------------------------------------
@@ -648,7 +716,15 @@
         }
       };
 
-      initCanvasChart("chart2", buildDom, onPaint);
+      initCanvasChart("chart2", buildDom, onPaint, {
+        caption: "Donut chart data",
+        columns: ["Fruit", "Share", "Description"],
+        rows: Object.entries(data).map(([fruit, share]) => [
+          fruit,
+          `${share}%`,
+          document.getElementById(`detail-${fruit.toLowerCase()}`).textContent
+        ])
+      });
     }
 
     // ----------------------------------------------------
@@ -723,7 +799,11 @@
         ctx.stroke();
       };
 
-      initCanvasChart("chart3", buildDom, onPaint);
+      initCanvasChart("chart3", buildDom, onPaint, {
+        caption: "Radial bar chart data",
+        columns: ["Country", "Value"],
+        rows: data.map(({ Country, Value }) => [Country, Value])
+      });
     }
 
     // ----------------------------------------------------
@@ -754,7 +834,11 @@
       requestAnimationFrame(animate);
     }
 
-    runAnimation();
+    if (supportsCanvasCharts) {
+      runAnimation();
+    } else {
+      document.getElementById("chart-fallback-note").hidden = false;
+    }
   </script>
 
   <a href="https://github.com/GoogleChromeLabs/css-web-ui-demos/blob/main/html-in-canvas/public/demos/d3-data-visualisation.html" class="github-link" target="_blank" rel="noopener noreferrer">
