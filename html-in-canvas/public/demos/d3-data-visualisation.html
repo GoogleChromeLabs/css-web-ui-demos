@@ -256,9 +256,10 @@
 
     /* Tooltip */
     .tooltip {
-      position: absolute;
+      position: fixed;
       top: 0;
       left: 0;
+      width: max-content;
       max-width: min(240px, calc(100% - 16px));
       overflow-wrap: anywhere;
       text-align: center;
@@ -267,9 +268,6 @@
       background: var(--md-sys-color-inverse-surface);
       color: var(--md-sys-color-inverse-on-surface);
       border-radius: 6px;
-      pointer-events: none;
-      opacity: 0;
-      transition: opacity 0.2s;
       z-index: 1000;
       box-shadow: 0 4px 12px rgba(0, 0, 0, 0.4);
       font-weight: 500;
@@ -399,14 +397,17 @@
     </div>
   </div>
 
-  <div class="tooltip" id="tooltip" aria-hidden="true"></div>
+  <div class="tooltip" id="tooltip" aria-hidden="true" hidden></div>
 
   <script>
     const supportsCanvasCharts = Boolean(window.d3)
       && typeof HTMLCanvasElement.prototype.requestPaint === "function"
       && typeof window.CanvasRenderingContext2D?.prototype.drawElementImage === "function";
-    const tooltip = supportsCanvasCharts ? d3.select("#tooltip") : null;
+    const tooltip = document.getElementById("tooltip");
     let tooltipOwner = null;
+    let hoveredMark = null;
+    let focusedMark = null;
+    let tooltipHovered = false;
     let animationProgress = 0;
 
     // Ease function
@@ -485,6 +486,7 @@
         ctx.reset();
         ctx.scale(canvas.width / width, canvas.height / height);
         onPaint(canvas, ctx, width, height);
+        if (tooltipOwner?.element.closest("canvas") === canvas) positionTooltip();
       };
 
       const observer = new ResizeObserver(([entry]) => {
@@ -497,53 +499,73 @@
       observer.observe(canvas, { box: "device-pixel-content-box" });
     }
 
-    function hideTooltip() {
-      tooltipOwner = null;
-      tooltip?.style("opacity", 0);
+    function positionTooltip() {
+      if (!tooltipOwner) return;
+
+      const { clientWidth, clientHeight } = document.documentElement;
+      const rect = tooltipOwner.element.getBoundingClientRect();
+      tooltip.hidden = rect.bottom <= 0 || rect.top >= clientHeight;
+      if (tooltip.hidden) return;
+
+      const inset = 8;
+      const { offsetWidth, offsetHeight } = tooltip;
+      const left = rect.left + (rect.width - offsetWidth) / 2;
+      // Touch the mark so the pointer can move directly onto the tooltip.
+      const above = rect.top - offsetHeight + 1;
+      const below = rect.bottom - 1;
+      const top = above >= inset || rect.top > clientHeight - rect.bottom ? above : below;
+      tooltip.style.left = `${Math.max(inset, Math.min(left, clientWidth - offsetWidth - inset))}px`;
+      tooltip.style.top = `${Math.max(inset, Math.min(top, clientHeight - offsetHeight - inset))}px`;
     }
 
-    document.addEventListener("keydown", (event) => {
-      if (event.key === "Escape") hideTooltip();
+    function updateTooltip() {
+      const mark = hoveredMark ?? (tooltipHovered ? tooltipOwner : focusedMark);
+      if (tooltipOwner !== mark) {
+        tooltipOwner = mark;
+        tooltip.textContent = mark?.label ?? "";
+      }
+      tooltip.hidden = !mark;
+      positionTooltip();
+    }
+
+    tooltip.addEventListener("mouseenter", () => {
+      tooltipHovered = true;
     });
+    tooltip.addEventListener("mouseleave", (event) => {
+      tooltipHovered = false;
+      if (tooltipOwner?.element.contains(event.relatedTarget)) hoveredMark = tooltipOwner;
+      updateTooltip();
+    });
+    document.addEventListener("keydown", (event) => {
+      if (event.key !== "Escape" || !tooltipOwner) return;
+      hoveredMark = null;
+      focusedMark = null;
+      tooltipHovered = false;
+      updateTooltip();
+    });
+    window.addEventListener("scroll", positionTooltip, { passive: true });
+    window.addEventListener("resize", positionTooltip);
 
     function bindTooltipEvents(element, label) {
-      function show(x, y) {
-        const inset = 8;
-        tooltipOwner = element;
-        tooltip.text(label);
-        const { offsetWidth, offsetHeight } = tooltip.node();
-        const viewportWidth = document.documentElement.clientWidth;
-        const left = Math.max(inset, Math.min(x, viewportWidth - offsetWidth - inset));
-        const top = y - offsetHeight - inset;
-        tooltip.style("left", `${window.scrollX + left}px`)
-          .style("top", `${window.scrollY + (top < inset ? y + inset : top)}px`)
-          .style("opacity", 1);
-      }
-
-      function showAtPointer(event) {
-        show(event.clientX + 15, event.clientY);
-      }
-
-      function showAtElement() {
-        const rect = element.getBoundingClientRect();
-        show(rect.left + rect.width / 2, rect.top);
-      }
-
-      element.addEventListener("mouseenter", showAtPointer);
-      element.addEventListener("mousemove", (event) => {
-        if (tooltipOwner === element) showAtPointer(event);
+      const mark = { element, label };
+      element.addEventListener("mouseenter", () => {
+        hoveredMark = mark;
+        updateTooltip();
       });
-      element.addEventListener("mouseleave", () => {
-        if (tooltipOwner !== element) return;
-        if (element.matches(":focus-visible")) {
-          showAtElement();
-        } else {
-          hideTooltip();
-        }
+      element.addEventListener("mouseleave", (event) => {
+        if (hoveredMark !== mark) return;
+        tooltipHovered = tooltip.contains(event.relatedTarget);
+        hoveredMark = null;
+        updateTooltip();
       });
-      element.addEventListener("focus", showAtElement);
+      element.addEventListener("focus", () => {
+        focusedMark = mark;
+        updateTooltip();
+      });
       element.addEventListener("blur", () => {
-        if (tooltipOwner === element) hideTooltip();
+        if (focusedMark !== mark) return;
+        focusedMark = null;
+        updateTooltip();
       });
     }
 
