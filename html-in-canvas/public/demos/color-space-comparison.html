@@ -147,6 +147,14 @@
         .badge-srgb { background: #1a3d14; color: #62ff24; }
         .badge-p3 { background: #14353d; color: #24d6ff; }
         .badge-hdr { background: #3c143d; color: #ff24ea; }
+        .badge-not-recommended { background: #3d1414; color: #ff6b6b; }
+
+        .card-badges {
+            display: flex;
+            flex-wrap: wrap;
+            gap: 8px;
+            justify-content: flex-end;
+        }
 
         .row-container {
             display: grid;
@@ -458,7 +466,10 @@
     <div class="comparison-card">
         <div class="card-header">
             <div class="card-title">1. RGBA8 Texture Format (No Color Correction, internalFormat: gl.RGBA8)</div>
-            <div class="card-badge badge-rgba8">RGBA8 / sRGB</div>
+            <div class="card-badges">
+                <div class="card-badge badge-rgba8">RGBA8 / sRGB</div>
+                <div class="card-badge badge-not-recommended">Not recommended: encodes without decoding</div>
+            </div>
         </div>
         <div class="row-container">
             <div class="side-container">
@@ -501,7 +512,7 @@
             </div>
         </div>
         <div class="card-footer">
-            <strong>Observation:</strong> Primaries, secondaries and white are identical, but mixed and pastel colors are too light in the canvas (for example, <code>#ff8000</code> becomes <code>#ffbc00</code> and <code>#008080</code> becomes <code>#00bcbc</code>; up to 67/255 per channel). The <code>RGBA8</code> texture is not decoded from sRGB, but the output is still encoded to sRGB, so the gamma curve is applied twice.
+            <strong>Observation:</strong> <strong>Not recommended — shown for comparison with row 2.</strong> Primaries, secondaries and white are identical, but mixed and pastel colors are too light in the canvas (for example, <code>#ff8000</code> becomes <code>#ffbc00</code> and <code>#008080</code> becomes <code>#00bcbc</code>; up to 67/255 per channel). The <code>RGBA8</code> texture is not decoded from sRGB, but the output is still encoded to sRGB, so the gamma curve is applied twice.
         </div>
     </div>
 
@@ -620,7 +631,10 @@
     <div class="comparison-card">
         <div class="card-header">
             <div class="card-title">1. RGBA8 Texture Format (No Color Correction, internalFormat: gl.RGBA8)</div>
-            <div class="card-badge badge-rgba8">RGBA8 / sRGB</div>
+            <div class="card-badges">
+                <div class="card-badge badge-rgba8">RGBA8 / sRGB</div>
+                <div class="card-badge badge-not-recommended">Not recommended: encodes without decoding</div>
+            </div>
         </div>
         <div class="row-container">
             <div class="side-container">
@@ -663,7 +677,7 @@
             </div>
         </div>
         <div class="card-footer">
-            <strong>Observation:</strong> The same double-gamma problem as in the sRGB section: orange, teal, pink, lime and lavender are too light (up to 65/255 on an sRGB display). On a Display-P3 display the wide-gamut colors are also clipped to sRGB, and only white matches (up to 117/255).
+            <strong>Observation:</strong> <strong>Not recommended — shown for comparison with row 2.</strong> The texture is not decoded from sRGB, but the output is encoded to sRGB again (encode without decode). The same double-gamma problem as in the sRGB section: orange, teal, pink, lime and lavender are too light (up to 65/255 on an sRGB display). On a Display-P3 display the wide-gamut colors are also clipped to sRGB, and only white matches (up to 117/255).
         </div>
     </div>
 
