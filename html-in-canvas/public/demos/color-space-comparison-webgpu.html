@@ -1,0 +1,1103 @@
+<!DOCTYPE html>
+<!--
+ Copyright 2026 Google LLC
+ SPDX-License-Identifier: Apache-2.0
+-->
+
+<html lang="en">
+
+<head>
+    <meta http-equiv="origin-trial"
+        content="AjU2FUEJRmjXjbBrLIswW7UfJd1qhYAyWcADl3EvP2v93xJVt0DoZdwIC98eFnYO5ZlFy7pYN6CNH89wzjnaIwUAAABQeyJvcmlnaW4iOiJodHRwczovL2Nocm9tZS5kZXY6NDQzIiwiZmVhdHVyZSI6IkhUTUxJbkNhbnZhcyIsImV4cGlyeSI6MTc4NzYxNjAwMH0=">
+    <meta charset="utf-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <meta name="description"
+        content="Comparative analysis of HTML rendering in sRGB vs. Display-P3 vs HDR color spaces inside WebGPU canvas contexts using HTML-in-Canvas.">
+    <title>HTML-in-Canvas Color Space &amp; HDR Comparison (WebGPU)</title>
+    <link rel="stylesheet" href="../css/theme.css">
+    <style>
+        body {
+            background-color: #0f1015;
+            color: #e3e1ec;
+            font-family: 'Outfit', 'Inter', system-ui, sans-serif;
+            padding: 40px 20px;
+            max-width: 1200px;
+            margin: 0 auto;
+            line-height: 1.5;
+        }
+
+        .page-header {
+            text-align: center;
+            margin-bottom: 50px;
+        }
+
+        .page-header h1 {
+            font-size: 36px;
+            font-weight: 700;
+            background: linear-gradient(45deg, #ff7b00, #ff0055, #00f0ff);
+            -webkit-background-clip: text;
+            -webkit-text-fill-color: transparent;
+            margin-bottom: 12px;
+        }
+
+        .page-header p {
+            color: #8f8f9f;
+            font-size: 15px;
+        }
+
+        .section-header {
+            font-size: 26px;
+            font-weight: 700;
+            margin-top: 60px;
+            margin-bottom: 24px;
+            padding-bottom: 8px;
+            border-bottom: 2px solid #28293d;
+            color: #ffffff;
+            display: flex;
+            align-items: center;
+            gap: 12px;
+        }
+
+        .section-header::before {
+            content: '';
+            display: inline-block;
+            width: 6px;
+            height: 24px;
+            border-radius: 3px;
+        }
+        
+        .section-srgb::before { background: #62ff24; }
+        .section-p3::before { background: #24d6ff; }
+        .section-hdr::before { background: #ff00ea; }
+
+        .comparison-card {
+            background: #161720;
+            border: 1px solid #28293d;
+            border-radius: 24px;
+            padding: 28px;
+            margin-bottom: 32px;
+            box-shadow: 0 8px 32px rgba(0, 0, 0, 0.4);
+        }
+
+        .card-header {
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+            border-bottom: 1px solid #28293d;
+            padding-bottom: 14px;
+            margin-bottom: 24px;
+        }
+
+        .card-title {
+            font-size: 18px;
+            font-weight: 600;
+            color: #ffffff;
+        }
+
+        .card-badge {
+            font-size: 11px;
+            padding: 4px 10px;
+            border-radius: 8px;
+            font-weight: 700;
+            text-transform: uppercase;
+            letter-spacing: 0.75px;
+        }
+
+        .badge-rgba8 { background: #3d2c14; color: #ffab24; }
+        .badge-srgb { background: #1a3d14; color: #62ff24; }
+        .badge-p3 { background: #14353d; color: #24d6ff; }
+        .badge-hdr { background: #3c143d; color: #ff24ea; }
+
+        .row-container {
+            display: grid;
+            grid-template-columns: 1fr 1fr;
+            gap: 32px;
+        }
+
+        .side-container {
+            display: flex;
+            flex-direction: column;
+            gap: 12px;
+        }
+
+        .side-title {
+            font-size: 12px;
+            font-weight: 600;
+            color: #8f8f9f;
+            text-transform: uppercase;
+            letter-spacing: 0.75px;
+        }
+
+        .patch-area {
+            background: #1e1f29;
+            border: 1px dashed #3a3b5c;
+            border-radius: 16px;
+        }
+
+        .swatch-grid {
+            width: 100%;
+            height: 220px;
+            display: grid;
+            grid-template-columns: repeat(6, 1fr);
+            grid-template-rows: repeat(2, 1fr);
+            gap: 8px;
+            padding: 12px;
+            box-sizing: border-box;
+            place-items: center;
+            background: transparent;
+        }
+
+        .canvas-area {
+            position: relative;
+            background: #1e1f29;
+            border: 1px solid #3a3b5c;
+            border-radius: 16px;
+            height: 220px;
+            overflow: hidden;
+        }
+
+        .canvas-element {
+            width: 100%;
+            height: 100%;
+            display: block;
+        }
+
+        /* Color Swatches */
+        .swatch {
+            width: 76px;
+            height: 80px;
+            border-radius: 12px;
+            box-shadow: 0 4px 12px rgba(0, 0, 0, 0.4);
+            display: flex;
+            flex-direction: column;
+            align-items: center;
+            justify-content: center;
+            font-size: 8px;
+            font-weight: 700;
+            text-align: center;
+            padding: 4px;
+            box-sizing: border-box;
+            line-height: 1.2;
+            transition: opacity 0.25s cubic-bezier(0.4, 0, 0.2, 1), transform 0.25s cubic-bezier(0.4, 0, 0.2, 1);
+        }
+
+        .swatch.hidden-swatch {
+            opacity: 0 !important;
+            pointer-events: none;
+            transform: scale(0.8);
+        }
+        
+        .swatch-name {
+            font-size: 9px;
+            margin-bottom: 2px;
+            font-weight: 800;
+        }
+
+        /* Section 1 colors (sRGB) */
+        .color-srgb-red      { background-color: #ff0000; color: #ffffff; }
+        .color-srgb-green    { background-color: #00ff00; color: #111116; }
+        .color-srgb-blue     { background-color: #0000ff; color: #ffffff; }
+        .color-srgb-cyan     { background-color: #00ffff; color: #111116; }
+        .color-srgb-magenta  { background-color: #ff00ff; color: #ffffff; }
+        .color-srgb-yellow   { background-color: #ffff00; color: #111116; }
+        .color-srgb-lavender { background-color: #cbcfff; color: #111116; }
+        .color-srgb-orange   { background-color: #ff8000; color: #111116; }
+        .color-srgb-teal     { background-color: #008080; color: #ffffff; }
+        .color-srgb-pink     { background-color: #ffc0cb; color: #111116; }
+        .color-srgb-lime     { background-color: #a0ff20; color: #111116; }
+        .color-srgb-white    { background-color: #ffffff; color: #111116; }
+
+        /* Section 2 colors (Display-P3 with fallback to sRGB) */
+        .color-p3-red      { background-color: #ff0000; color: #ffffff; }
+        .color-p3-green    { background-color: #00ff00; color: #111116; }
+        .color-p3-blue     { background-color: #0000ff; color: #ffffff; }
+        .color-p3-cyan     { background-color: #00ffff; color: #111116; }
+        .color-p3-magenta  { background-color: #ff00ff; color: #ffffff; }
+        .color-p3-yellow   { background-color: #ffff00; color: #111116; }
+        .color-p3-lavender { background-color: #cbcfff; color: #111116; }
+        .color-p3-orange   { background-color: #ff8000; color: #111116; }
+        .color-p3-teal     { background-color: #008080; color: #ffffff; }
+        .color-p3-pink     { background-color: #ffc0cb; color: #111116; }
+        .color-p3-lime     { background-color: #a0ff20; color: #111116; }
+        .color-p3-white    { background-color: #ffffff; color: #111116; }
+
+        @supports (color: color(display-p3 1 0 0)) {
+            .color-p3-red      { background-color: color(display-p3 1.0 0.0 0.0); }
+            .color-p3-green    { background-color: color(display-p3 0.0 1.0 0.0); }
+            .color-p3-blue     { background-color: color(display-p3 0.0 0.0 1.0); }
+            .color-p3-cyan     { background-color: color(display-p3 0.0 1.0 1.0); }
+            .color-p3-magenta  { background-color: color(display-p3 1.0 0.0 1.0); }
+            .color-p3-yellow   { background-color: color(display-p3 1.0 1.0 0.0); }
+            .color-p3-lavender { background-color: color(display-p3 0.79889 0.81125 0.98486); }
+            .color-p3-orange   { background-color: color(display-p3 1.0 0.5 0.0); }
+            .color-p3-teal     { background-color: color(display-p3 0.0 0.5 0.5); }
+            .color-p3-pink     { background-color: color(display-p3 1.0 0.75 0.80); }
+            .color-p3-lime     { background-color: color(display-p3 0.6 1.0 0.1); }
+            .color-p3-white    { background-color: color(display-p3 1.0 1.0 1.0); }
+        }
+
+        /* Section 3 colors (HDR Display-P3 with fallback to sRGB) */
+        .color-hdr-red      { background-color: #ff0000; color: #ffffff; }
+        .color-hdr-green    { background-color: #00ff00; color: #111116; }
+        .color-hdr-blue     { background-color: #0000ff; color: #ffffff; }
+        .color-hdr-cyan     { background-color: #00ffff; color: #111116; }
+        .color-hdr-magenta  { background-color: #ff00ff; color: #ffffff; }
+        .color-hdr-yellow   { background-color: #ffff00; color: #111116; }
+        .color-hdr-lavender { background-color: #cbcfff; color: #111116; }
+        .color-hdr-orange   { background-color: #ff8000; color: #111116; }
+        .color-hdr-teal     { background-color: #008080; color: #ffffff; }
+        .color-hdr-pink     { background-color: #ffc0cb; color: #111116; }
+        .color-hdr-lime     { background-color: #a0ff20; color: #111116; }
+        .color-hdr-white    { background-color: #ffffff; color: #111116; }
+
+        @supports (color: color(display-p3 1.5 0 0)) {
+            .color-hdr-red      { background-color: color(display-p3 1.5 0.0 0.0); }
+            .color-hdr-green    { background-color: color(display-p3 0.0 1.5 0.0); }
+            .color-hdr-blue     { background-color: color(display-p3 0.0 0.0 1.5); }
+            .color-hdr-cyan     { background-color: color(display-p3 0.0 1.5 1.5); }
+            .color-hdr-magenta  { background-color: color(display-p3 1.5 0.0 1.5); }
+            .color-hdr-yellow   { background-color: color(display-p3 1.5 1.5 0.0); }
+            .color-hdr-lavender { background-color: color(display-p3 1.2 1.2 1.5); }
+            .color-hdr-orange   { background-color: color(display-p3 1.5 0.75 0.0); }
+            .color-hdr-teal     { background-color: color(display-p3 0.0 0.8 0.8); }
+            .color-hdr-pink     { background-color: color(display-p3 1.5 1.0 1.1); }
+            .color-hdr-lime     { background-color: color(display-p3 0.9 1.5 0.15); }
+            .color-hdr-white    { background-color: color(display-p3 1.5 1.5 1.5); }
+        }
+
+        .card-footer {
+            margin-top: 20px;
+            padding-top: 14px;
+            border-top: 1px solid #28293d;
+            font-size: 13px;
+            color: #8f8f9f;
+        }
+
+        /* Float Configuration Panel */
+        .color-menu {
+            position: fixed;
+            top: 20px;
+            left: 20px;
+            z-index: 1000;
+            background: rgba(22, 23, 32, 0.85);
+            backdrop-filter: blur(12px);
+            border: 1px solid rgba(255, 255, 255, 0.1);
+            border-radius: 16px;
+            padding: 16px;
+            width: 140px;
+            box-shadow: 0 10px 40px rgba(0, 0, 0, 0.5);
+            transition: transform 0.3s cubic-bezier(0.4, 0, 0.2, 1), opacity 0.3s ease;
+        }
+        
+        .color-menu-title {
+            font-size: 13px;
+            font-weight: 700;
+            text-transform: uppercase;
+            letter-spacing: 1px;
+            color: #ffffff;
+            margin-bottom: 12px;
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+        }
+
+        .color-menu-options {
+            display: grid;
+            grid-template-columns: 1fr;
+            gap: 8px;
+        }
+
+        .color-checkbox-label {
+            display: flex;
+            align-items: center;
+            gap: 6px;
+            font-size: 11px;
+            font-weight: 600;
+            cursor: pointer;
+            color: #8f8f9f;
+            transition: color 0.2s ease;
+        }
+
+        .color-checkbox-label:hover {
+            color: #ffffff;
+        }
+
+        .color-checkbox {
+            appearance: none;
+            width: 14px;
+            height: 14px;
+            border: 2px solid #3a3b5c;
+            border-radius: 4px;
+            outline: none;
+            cursor: pointer;
+            position: relative;
+            transition: background 0.2s, border-color 0.2s;
+        }
+
+        .color-checkbox:checked {
+            background: #ff0055;
+            border-color: #ff0055;
+        }
+
+        .color-checkbox:checked::after {
+            content: '✓';
+            position: absolute;
+            top: -2px;
+            left: 2px;
+            color: white;
+            font-size: 10px;
+            font-weight: 900;
+        }
+
+        .github-link {
+            position: fixed;
+            bottom: 20px;
+            right: 20px;
+            z-index: 9999;
+            color: #ffffff !important;
+            background-color: rgba(0, 0, 0, 0.5);
+            padding: 4px 8px;
+            border-radius: 4px;
+            text-decoration: none;
+            font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, Helvetica, Arial, sans-serif;
+            font-size: 12px;
+            backdrop-filter: blur(2px);
+            transition: background-color 0.2s ease, color 0.2s ease;
+        }
+
+        .github-link:hover {
+            background-color: rgba(0, 0, 0, 0.8);
+            color: #ffffff !important;
+            text-decoration: underline;
+        }
+
+        .page-header p a, .section-intro a, .card-footer a { color: #24d6ff; }
+        .page-header .lead { max-width: 820px; margin: 0 auto 10px; }
+        .page-header code, .section-intro code, .card-footer code, .settings code {
+            font-family: 'Roboto Mono', ui-monospace, monospace;
+            font-size: 0.92em;
+            background: #1e1f29;
+            border-radius: 4px;
+            padding: 1px 5px;
+            color: #e3e1ec;
+        }
+        .section-intro { color: #8f8f9f; font-size: 15px; margin: -12px 0 24px; max-width: 900px; }
+        .settings { font-size: 12px; color: #8f8f9f; margin: -12px 0 18px; }
+        .settings .ctx-status { color: #62ff24; }
+        .settings .ctx-status.mismatch { color: #ffab24; }
+        .support-banner {
+            display: none;
+            margin: 0 auto 30px;
+            max-width: 820px;
+            padding: 14px 18px;
+            border-radius: 12px;
+            background: #3d2c14;
+            color: #ffab24;
+            font-size: 14px;
+        }
+        .support-banner.visible { display: block; }
+        .canvas-fallback {
+            position: absolute;
+            inset: 0;
+            display: none;
+            align-items: center;
+            justify-content: center;
+            text-align: center;
+            padding: 16px;
+            color: #8f8f9f;
+            font-size: 13px;
+        }
+        .unsupported .canvas-fallback { display: flex; }
+        .unsupported .canvas-element { visibility: hidden; }
+    </style>
+</head>
+
+<body>
+
+    <!-- Toggle Controls Sidebar Menu -->
+    <div class="color-menu" id="colorMenu">
+        <div class="color-menu-title">
+            <span>Filter Colors</span>
+            <button id="toggleMenuBtn" style="background: none; border: none; color: #ff0055; cursor: pointer; font-size: 14px; font-weight: bold;">✕</button>
+        </div>
+        <div class="color-menu-options">
+            <label class="color-checkbox-label"><input type="checkbox" class="color-checkbox" data-color="red" checked>Red</label>
+            <label class="color-checkbox-label"><input type="checkbox" class="color-checkbox" data-color="green" checked>Green</label>
+            <label class="color-checkbox-label"><input type="checkbox" class="color-checkbox" data-color="blue" checked>Blue</label>
+            <label class="color-checkbox-label"><input type="checkbox" class="color-checkbox" data-color="cyan" checked>Cyan</label>
+            <label class="color-checkbox-label"><input type="checkbox" class="color-checkbox" data-color="magenta" checked>Magenta</label>
+            <label class="color-checkbox-label"><input type="checkbox" class="color-checkbox" data-color="yellow" checked>Yellow</label>
+            <label class="color-checkbox-label"><input type="checkbox" class="color-checkbox" data-color="lavender" checked>Lavender</label>
+            <label class="color-checkbox-label"><input type="checkbox" class="color-checkbox" data-color="orange" checked>Orange</label>
+            <label class="color-checkbox-label"><input type="checkbox" class="color-checkbox" data-color="teal" checked>Teal</label>
+            <label class="color-checkbox-label"><input type="checkbox" class="color-checkbox" data-color="pink" checked>Pink</label>
+            <label class="color-checkbox-label"><input type="checkbox" class="color-checkbox" data-color="lime" checked>Lime</label>
+            <label class="color-checkbox-label"><input type="checkbox" class="color-checkbox" data-color="white" checked>White</label>
+        </div>
+    </div>
+
+    <button id="openMenuBtn" style="position: fixed; top: 20px; left: 20px; z-index: 999; background: #161720; border: 1px solid #28293d; border-radius: 50%; width: 44px; height: 44px; display: none; align-items: center; justify-content: center; color: white; cursor: pointer; box-shadow: 0 4px 12px rgba(0,0,0,0.5); font-size: 18px;">⚙</button>
+
+    <div class="page-header">
+        <h1>HTML-in-Canvas Color Space &amp; HDR Comparison (WebGPU)</h1>
+        <p class="lead">The same 12 swatches as the <a href="color-space-comparison.html">WebGL comparison</a>, drawn into a
+            WebGPU texture with <code>device.queue.drawElementImageToTexture({ source }, { texture, size, colorSpace })</code>
+            and copied to the canvas with a fullscreen pass. Three settings must agree: the texture <code>format</code>, the
+            <a href="https://developer.mozilla.org/docs/Web/API/GPUQueue/copyExternalImageToTexture#destination" target="_blank" rel="noopener noreferrer">destination <code>colorSpace</code></a> the HTML is converted to,
+            and <a href="https://developer.mozilla.org/docs/Web/API/GPUCanvasContext/configure#colorspace" target="_blank" rel="noopener noreferrer"><code>context.configure({ format, colorSpace })</code></a>.
+            Use <code>'srgb'</code> for hex/rgb() colors, <code>'display-p3'</code> for
+            <a href="https://developer.mozilla.org/docs/Web/CSS/color_value/color" target="_blank" rel="noopener noreferrer"><code>color(display-p3 &hellip;)</code></a>, and
+            <code>rgba16float</code> with <a href="https://developer.mozilla.org/docs/Web/API/GPUCanvasContext/configure#tonemapping" target="_blank" rel="noopener noreferrer"><code>toneMapping: { mode: 'extended' }</code></a>
+            to keep values above 1.0. Canvases use <a href="https://developer.mozilla.org/docs/Web/API/GPUCanvasContext/configure#alphamode" target="_blank" rel="noopener noreferrer"><code>alphaMode: 'premultiplied'</code></a>
+            with <code>premultipliedAlpha: true</code> on the texture so transparent areas stay transparent.</p>
+        <p>Learn more in the <a href="https://github.com/WICG/html-in-canvas" target="_blank" rel="noopener noreferrer">HTML-in-Canvas explainer</a> and
+            <a href="https://developer.chrome.com/blog/new-in-webgpu-129#hdr_support_with_canvas_tone_mapping_mode" target="_blank" rel="noopener noreferrer">WebGPU HDR canvas tone mapping</a>.
+            Observations were measured in Chrome 157 (SwiftShader software rendering; identical in 158&ndash;161) on sRGB and Display-P3 display profiles.</p>
+    </div>
+
+    <div class="support-banner" id="supportBanner">This demo needs HTML-in-Canvas with WebGPU (<code>GPUQueue.drawElementImageToTexture()</code>), available in Chrome 157 and later, in a secure context. <span class="reason"></span> The HTML swatches on the left still show the expected colors.</div>
+
+    <!-- SECTION: HTML in sRGB -->
+    <h1 class="section-header section-srgb">HTML in sRGB</h1>
+    <p class="section-intro">Swatches use plain hex colors such as <code>#ff8000</code>, so every value is inside the sRGB gamut. Any of the configurations below can reproduce them; the default sRGB settings are enough.</p>
+    <div class="comparison-card">
+        <div class="card-header">
+            <div class="card-title">1. sRGB: texture rgba8unorm, drawElementImageToTexture colorSpace 'srgb', configure({ format: 'rgba8unorm', colorSpace: 'srgb' })</div>
+            <div class="card-badge badge-srgb">rgba8unorm / sRGB</div>
+        </div>
+        <div class="settings">Requested: <code>texture: 'rgba8unorm', destination colorSpace: 'srgb', configure({ format: 'rgba8unorm', colorSpace: 'srgb', alphaMode: 'premultiplied' })</code><br>Actual: <code class="ctx-status" id="status-gpu-srgb-srgb">&hellip;</code></div>
+        <div class="row-container">
+            <div class="side-container">
+                <div class="side-title">Pure HTML Element (sRGB input)</div>
+                <div class="patch-area swatch-grid">
+                    <div class="swatch color-srgb-red" data-color="red"><span class="swatch-name">Red</span>#ff0000</div>
+                    <div class="swatch color-srgb-green" data-color="green"><span class="swatch-name">Green</span>#00ff00</div>
+                    <div class="swatch color-srgb-blue" data-color="blue"><span class="swatch-name">Blue</span>#0000ff</div>
+                    <div class="swatch color-srgb-cyan" data-color="cyan"><span class="swatch-name">Cyan</span>#00ffff</div>
+                    <div class="swatch color-srgb-magenta" data-color="magenta"><span class="swatch-name">Magenta</span>#ff00ff</div>
+                    <div class="swatch color-srgb-yellow" data-color="yellow"><span class="swatch-name">Yellow</span>#ffff00</div>
+                    <div class="swatch color-srgb-lavender" data-color="lavender"><span class="swatch-name">Lavender</span>#cbcfff</div>
+                    <div class="swatch color-srgb-orange" data-color="orange"><span class="swatch-name">Orange</span>#ff8000</div>
+                    <div class="swatch color-srgb-teal" data-color="teal"><span class="swatch-name">Teal</span>#008080</div>
+                    <div class="swatch color-srgb-pink" data-color="pink"><span class="swatch-name">Pink</span>#ffc0cb</div>
+                    <div class="swatch color-srgb-lime" data-color="lime"><span class="swatch-name">Lime</span>#a0ff20</div>
+                    <div class="swatch color-srgb-white" data-color="white"><span class="swatch-name">White</span>#ffffff</div>
+                </div>
+            </div>
+            <div class="side-container">
+                <div class="side-title">WebGPU Canvas (drawElementImageToTexture)</div>
+                <div class="canvas-area">
+                    <canvas class="canvas-element" id="canvas-gpu-srgb-srgb" data-config="srgb" content="drawable">
+                        <div class="swatch-grid" id="container-gpu-srgb-srgb" drawable>
+                            <div class="swatch color-srgb-red" data-color="red"><span class="swatch-name">Red</span>#ff0000</div>
+                            <div class="swatch color-srgb-green" data-color="green"><span class="swatch-name">Green</span>#00ff00</div>
+                            <div class="swatch color-srgb-blue" data-color="blue"><span class="swatch-name">Blue</span>#0000ff</div>
+                            <div class="swatch color-srgb-cyan" data-color="cyan"><span class="swatch-name">Cyan</span>#00ffff</div>
+                            <div class="swatch color-srgb-magenta" data-color="magenta"><span class="swatch-name">Magenta</span>#ff00ff</div>
+                            <div class="swatch color-srgb-yellow" data-color="yellow"><span class="swatch-name">Yellow</span>#ffff00</div>
+                            <div class="swatch color-srgb-lavender" data-color="lavender"><span class="swatch-name">Lavender</span>#cbcfff</div>
+                            <div class="swatch color-srgb-orange" data-color="orange"><span class="swatch-name">Orange</span>#ff8000</div>
+                            <div class="swatch color-srgb-teal" data-color="teal"><span class="swatch-name">Teal</span>#008080</div>
+                            <div class="swatch color-srgb-pink" data-color="pink"><span class="swatch-name">Pink</span>#ffc0cb</div>
+                            <div class="swatch color-srgb-lime" data-color="lime"><span class="swatch-name">Lime</span>#a0ff20</div>
+                            <div class="swatch color-srgb-white" data-color="white"><span class="swatch-name">White</span>#ffffff</div>
+                        </div>
+                    </canvas>
+                    <div class="canvas-fallback">Your browser doesn't support this configuration. See the note at the top of the page.</div>
+                </div>
+            </div>
+        </div>
+        <div class="card-footer" id="obs-gpu-srgb-srgb">
+            <strong>Observation:</strong> All 12 swatches match the HTML (screenshot &Delta;0), and the texture holds the CSS color within 0.0003.
+        </div>
+    </div>
+    <div class="comparison-card">
+        <div class="card-header">
+            <div class="card-title">2. Display-P3: texture rgba8unorm, drawElementImageToTexture colorSpace 'display-p3', configure({ format: 'rgba8unorm', colorSpace: 'display-p3' })</div>
+            <div class="card-badge badge-p3">rgba8unorm / Display-P3</div>
+        </div>
+        <div class="settings">Requested: <code>texture: 'rgba8unorm', destination colorSpace: 'display-p3', configure({ format: 'rgba8unorm', colorSpace: 'display-p3', alphaMode: 'premultiplied' })</code><br>Actual: <code class="ctx-status" id="status-gpu-srgb-p3">&hellip;</code></div>
+        <div class="row-container">
+            <div class="side-container">
+                <div class="side-title">Pure HTML Element (sRGB input)</div>
+                <div class="patch-area swatch-grid">
+                    <div class="swatch color-srgb-red" data-color="red"><span class="swatch-name">Red</span>#ff0000</div>
+                    <div class="swatch color-srgb-green" data-color="green"><span class="swatch-name">Green</span>#00ff00</div>
+                    <div class="swatch color-srgb-blue" data-color="blue"><span class="swatch-name">Blue</span>#0000ff</div>
+                    <div class="swatch color-srgb-cyan" data-color="cyan"><span class="swatch-name">Cyan</span>#00ffff</div>
+                    <div class="swatch color-srgb-magenta" data-color="magenta"><span class="swatch-name">Magenta</span>#ff00ff</div>
+                    <div class="swatch color-srgb-yellow" data-color="yellow"><span class="swatch-name">Yellow</span>#ffff00</div>
+                    <div class="swatch color-srgb-lavender" data-color="lavender"><span class="swatch-name">Lavender</span>#cbcfff</div>
+                    <div class="swatch color-srgb-orange" data-color="orange"><span class="swatch-name">Orange</span>#ff8000</div>
+                    <div class="swatch color-srgb-teal" data-color="teal"><span class="swatch-name">Teal</span>#008080</div>
+                    <div class="swatch color-srgb-pink" data-color="pink"><span class="swatch-name">Pink</span>#ffc0cb</div>
+                    <div class="swatch color-srgb-lime" data-color="lime"><span class="swatch-name">Lime</span>#a0ff20</div>
+                    <div class="swatch color-srgb-white" data-color="white"><span class="swatch-name">White</span>#ffffff</div>
+                </div>
+            </div>
+            <div class="side-container">
+                <div class="side-title">WebGPU Canvas (drawElementImageToTexture)</div>
+                <div class="canvas-area">
+                    <canvas class="canvas-element" id="canvas-gpu-srgb-p3" data-config="p3" content="drawable">
+                        <div class="swatch-grid" id="container-gpu-srgb-p3" drawable>
+                            <div class="swatch color-srgb-red" data-color="red"><span class="swatch-name">Red</span>#ff0000</div>
+                            <div class="swatch color-srgb-green" data-color="green"><span class="swatch-name">Green</span>#00ff00</div>
+                            <div class="swatch color-srgb-blue" data-color="blue"><span class="swatch-name">Blue</span>#0000ff</div>
+                            <div class="swatch color-srgb-cyan" data-color="cyan"><span class="swatch-name">Cyan</span>#00ffff</div>
+                            <div class="swatch color-srgb-magenta" data-color="magenta"><span class="swatch-name">Magenta</span>#ff00ff</div>
+                            <div class="swatch color-srgb-yellow" data-color="yellow"><span class="swatch-name">Yellow</span>#ffff00</div>
+                            <div class="swatch color-srgb-lavender" data-color="lavender"><span class="swatch-name">Lavender</span>#cbcfff</div>
+                            <div class="swatch color-srgb-orange" data-color="orange"><span class="swatch-name">Orange</span>#ff8000</div>
+                            <div class="swatch color-srgb-teal" data-color="teal"><span class="swatch-name">Teal</span>#008080</div>
+                            <div class="swatch color-srgb-pink" data-color="pink"><span class="swatch-name">Pink</span>#ffc0cb</div>
+                            <div class="swatch color-srgb-lime" data-color="lime"><span class="swatch-name">Lime</span>#a0ff20</div>
+                            <div class="swatch color-srgb-white" data-color="white"><span class="swatch-name">White</span>#ffffff</div>
+                        </div>
+                    </canvas>
+                    <div class="canvas-fallback">Your browser doesn't support this configuration. See the note at the top of the page.</div>
+                </div>
+            </div>
+        </div>
+        <div class="card-footer" id="obs-gpu-srgb-p3">
+            <strong>Observation:</strong> All 12 swatches match (screenshot &Delta;&le;2). The destination <code>colorSpace: 'display-p3'</code> converts the HTML while it is drawn: <code>#ff0000</code> lands in the texture as <code>(0.918, 0.200, 0.137)</code>, the Display-P3 value of sRGB red.
+        </div>
+    </div>
+    <div class="comparison-card">
+        <div class="card-header">
+            <div class="card-title">3. HDR: texture rgba16float, drawElementImageToTexture colorSpace 'display-p3', configure({ format: 'rgba16float', colorSpace: 'display-p3', toneMapping: { mode: 'extended' } })</div>
+            <div class="card-badge badge-hdr">rgba16float / Display-P3 / extended</div>
+        </div>
+        <div class="settings">Requested: <code>texture: 'rgba16float', destination colorSpace: 'display-p3', configure({ format: 'rgba16float', colorSpace: 'display-p3', alphaMode: 'premultiplied', toneMapping: { mode: 'extended' } })</code><br>Actual: <code class="ctx-status" id="status-gpu-srgb-hdr">&hellip;</code></div>
+        <div class="row-container">
+            <div class="side-container">
+                <div class="side-title">Pure HTML Element (sRGB input)</div>
+                <div class="patch-area swatch-grid">
+                    <div class="swatch color-srgb-red" data-color="red"><span class="swatch-name">Red</span>#ff0000</div>
+                    <div class="swatch color-srgb-green" data-color="green"><span class="swatch-name">Green</span>#00ff00</div>
+                    <div class="swatch color-srgb-blue" data-color="blue"><span class="swatch-name">Blue</span>#0000ff</div>
+                    <div class="swatch color-srgb-cyan" data-color="cyan"><span class="swatch-name">Cyan</span>#00ffff</div>
+                    <div class="swatch color-srgb-magenta" data-color="magenta"><span class="swatch-name">Magenta</span>#ff00ff</div>
+                    <div class="swatch color-srgb-yellow" data-color="yellow"><span class="swatch-name">Yellow</span>#ffff00</div>
+                    <div class="swatch color-srgb-lavender" data-color="lavender"><span class="swatch-name">Lavender</span>#cbcfff</div>
+                    <div class="swatch color-srgb-orange" data-color="orange"><span class="swatch-name">Orange</span>#ff8000</div>
+                    <div class="swatch color-srgb-teal" data-color="teal"><span class="swatch-name">Teal</span>#008080</div>
+                    <div class="swatch color-srgb-pink" data-color="pink"><span class="swatch-name">Pink</span>#ffc0cb</div>
+                    <div class="swatch color-srgb-lime" data-color="lime"><span class="swatch-name">Lime</span>#a0ff20</div>
+                    <div class="swatch color-srgb-white" data-color="white"><span class="swatch-name">White</span>#ffffff</div>
+                </div>
+            </div>
+            <div class="side-container">
+                <div class="side-title">WebGPU Canvas (drawElementImageToTexture)</div>
+                <div class="canvas-area">
+                    <canvas class="canvas-element" id="canvas-gpu-srgb-hdr" data-config="hdr" content="drawable">
+                        <div class="swatch-grid" id="container-gpu-srgb-hdr" drawable>
+                            <div class="swatch color-srgb-red" data-color="red"><span class="swatch-name">Red</span>#ff0000</div>
+                            <div class="swatch color-srgb-green" data-color="green"><span class="swatch-name">Green</span>#00ff00</div>
+                            <div class="swatch color-srgb-blue" data-color="blue"><span class="swatch-name">Blue</span>#0000ff</div>
+                            <div class="swatch color-srgb-cyan" data-color="cyan"><span class="swatch-name">Cyan</span>#00ffff</div>
+                            <div class="swatch color-srgb-magenta" data-color="magenta"><span class="swatch-name">Magenta</span>#ff00ff</div>
+                            <div class="swatch color-srgb-yellow" data-color="yellow"><span class="swatch-name">Yellow</span>#ffff00</div>
+                            <div class="swatch color-srgb-lavender" data-color="lavender"><span class="swatch-name">Lavender</span>#cbcfff</div>
+                            <div class="swatch color-srgb-orange" data-color="orange"><span class="swatch-name">Orange</span>#ff8000</div>
+                            <div class="swatch color-srgb-teal" data-color="teal"><span class="swatch-name">Teal</span>#008080</div>
+                            <div class="swatch color-srgb-pink" data-color="pink"><span class="swatch-name">Pink</span>#ffc0cb</div>
+                            <div class="swatch color-srgb-lime" data-color="lime"><span class="swatch-name">Lime</span>#a0ff20</div>
+                            <div class="swatch color-srgb-white" data-color="white"><span class="swatch-name">White</span>#ffffff</div>
+                        </div>
+                    </canvas>
+                    <div class="canvas-fallback">Your browser doesn't support this configuration. See the note at the top of the page.</div>
+                </div>
+            </div>
+        </div>
+        <div class="card-footer" id="obs-gpu-srgb-hdr">
+            <strong>Observation:</strong> All 12 swatches match (screenshot &Delta;&le;1), and the <code>rgba16float</code> texture holds the Display-P3 values within 0.0005.
+        </div>
+    </div>
+    <!-- SECTION: HTML in Display-P3 -->
+    <h1 class="section-header section-p3">HTML in Display-P3</h1>
+    <p class="section-intro">Swatches use <a href="https://developer.mozilla.org/docs/Web/CSS/color_value/color" target="_blank" rel="noopener noreferrer"><code>color(display-p3 &hellip;)</code></a>. Saturated primaries such as <code>color(display-p3 0 1 0)</code> are outside sRGB, so keep them by rendering into a Display-P3 target.</p>
+    <div class="comparison-card">
+        <div class="card-header">
+            <div class="card-title">1. sRGB: texture rgba8unorm, drawElementImageToTexture colorSpace 'srgb', configure({ format: 'rgba8unorm', colorSpace: 'srgb' })</div>
+            <div class="card-badge badge-srgb">rgba8unorm / sRGB</div>
+        </div>
+        <div class="settings">Requested: <code>texture: 'rgba8unorm', destination colorSpace: 'srgb', configure({ format: 'rgba8unorm', colorSpace: 'srgb', alphaMode: 'premultiplied' })</code><br>Actual: <code class="ctx-status" id="status-gpu-p3-srgb">&hellip;</code></div>
+        <div class="row-container">
+            <div class="side-container">
+                <div class="side-title">Pure HTML Element (Display-P3 input)</div>
+                <div class="patch-area swatch-grid">
+                    <div class="swatch color-p3-red" data-color="red"><span class="swatch-name">P3 Red</span>color(p3 1 0 0)</div>
+                    <div class="swatch color-p3-green" data-color="green"><span class="swatch-name">P3 Green</span>color(p3 0 1 0)</div>
+                    <div class="swatch color-p3-blue" data-color="blue"><span class="swatch-name">P3 Blue</span>color(p3 0 0 1)</div>
+                    <div class="swatch color-p3-cyan" data-color="cyan"><span class="swatch-name">P3 Cyan</span>color(p3 0 1 1)</div>
+                    <div class="swatch color-p3-magenta" data-color="magenta"><span class="swatch-name">P3 Mag</span>color(p3 1 0 1)</div>
+                    <div class="swatch color-p3-yellow" data-color="yellow"><span class="swatch-name">P3 Yel</span>color(p3 1 1 0)</div>
+                    <div class="swatch color-p3-lavender" data-color="lavender"><span class="swatch-name">P3 Lav</span>color(p3 P3-coords)</div>
+                    <div class="swatch color-p3-orange" data-color="orange"><span class="swatch-name">P3 Orange</span>color(p3 1 .5 0)</div>
+                    <div class="swatch color-p3-teal" data-color="teal"><span class="swatch-name">P3 Teal</span>color(p3 0 .5 .5)</div>
+                    <div class="swatch color-p3-pink" data-color="pink"><span class="swatch-name">P3 Pink</span>color(p3 P3-coords)</div>
+                    <div class="swatch color-p3-lime" data-color="lime"><span class="swatch-name">P3 Lime</span>color(p3 .6 1 .1)</div>
+                    <div class="swatch color-p3-white" data-color="white"><span class="swatch-name">P3 White</span>color(p3 1 1 1)</div>
+                </div>
+            </div>
+            <div class="side-container">
+                <div class="side-title">WebGPU Canvas (drawElementImageToTexture)</div>
+                <div class="canvas-area">
+                    <canvas class="canvas-element" id="canvas-gpu-p3-srgb" data-config="srgb" content="drawable">
+                        <div class="swatch-grid" id="container-gpu-p3-srgb" drawable>
+                            <div class="swatch color-p3-red" data-color="red"><span class="swatch-name">P3 Red</span>color(p3 1 0 0)</div>
+                            <div class="swatch color-p3-green" data-color="green"><span class="swatch-name">P3 Green</span>color(p3 0 1 0)</div>
+                            <div class="swatch color-p3-blue" data-color="blue"><span class="swatch-name">P3 Blue</span>color(p3 0 0 1)</div>
+                            <div class="swatch color-p3-cyan" data-color="cyan"><span class="swatch-name">P3 Cyan</span>color(p3 0 1 1)</div>
+                            <div class="swatch color-p3-magenta" data-color="magenta"><span class="swatch-name">P3 Mag</span>color(p3 1 0 1)</div>
+                            <div class="swatch color-p3-yellow" data-color="yellow"><span class="swatch-name">P3 Yel</span>color(p3 1 1 0)</div>
+                            <div class="swatch color-p3-lavender" data-color="lavender"><span class="swatch-name">P3 Lav</span>color(p3 P3-coords)</div>
+                            <div class="swatch color-p3-orange" data-color="orange"><span class="swatch-name">P3 Orange</span>color(p3 1 .5 0)</div>
+                            <div class="swatch color-p3-teal" data-color="teal"><span class="swatch-name">P3 Teal</span>color(p3 0 .5 .5)</div>
+                            <div class="swatch color-p3-pink" data-color="pink"><span class="swatch-name">P3 Pink</span>color(p3 P3-coords)</div>
+                            <div class="swatch color-p3-lime" data-color="lime"><span class="swatch-name">P3 Lime</span>color(p3 .6 1 .1)</div>
+                            <div class="swatch color-p3-white" data-color="white"><span class="swatch-name">P3 White</span>color(p3 1 1 1)</div>
+                        </div>
+                    </canvas>
+                    <div class="canvas-fallback">Your browser doesn't support this configuration. See the note at the top of the page.</div>
+                </div>
+            </div>
+        </div>
+        <div class="card-footer" id="obs-gpu-p3-srgb">
+            <strong>Observation:</strong> Clipped to sRGB, as you'd expect from an sRGB canvas. On a Display-P3 display 10 of 12 swatches look duller (P3 green <code>#00ff00</code> &rarr; <code>#75fb4c</code>, &Delta;117). On an sRGB display they match.
+        </div>
+    </div>
+    <div class="comparison-card">
+        <div class="card-header">
+            <div class="card-title">2. Display-P3: texture rgba8unorm, drawElementImageToTexture colorSpace 'display-p3', configure({ format: 'rgba8unorm', colorSpace: 'display-p3' })</div>
+            <div class="card-badge badge-p3">rgba8unorm / Display-P3</div>
+        </div>
+        <div class="settings">Requested: <code>texture: 'rgba8unorm', destination colorSpace: 'display-p3', configure({ format: 'rgba8unorm', colorSpace: 'display-p3', alphaMode: 'premultiplied' })</code><br>Actual: <code class="ctx-status" id="status-gpu-p3-p3">&hellip;</code></div>
+        <div class="row-container">
+            <div class="side-container">
+                <div class="side-title">Pure HTML Element (Display-P3 input)</div>
+                <div class="patch-area swatch-grid">
+                    <div class="swatch color-p3-red" data-color="red"><span class="swatch-name">P3 Red</span>color(p3 1 0 0)</div>
+                    <div class="swatch color-p3-green" data-color="green"><span class="swatch-name">P3 Green</span>color(p3 0 1 0)</div>
+                    <div class="swatch color-p3-blue" data-color="blue"><span class="swatch-name">P3 Blue</span>color(p3 0 0 1)</div>
+                    <div class="swatch color-p3-cyan" data-color="cyan"><span class="swatch-name">P3 Cyan</span>color(p3 0 1 1)</div>
+                    <div class="swatch color-p3-magenta" data-color="magenta"><span class="swatch-name">P3 Mag</span>color(p3 1 0 1)</div>
+                    <div class="swatch color-p3-yellow" data-color="yellow"><span class="swatch-name">P3 Yel</span>color(p3 1 1 0)</div>
+                    <div class="swatch color-p3-lavender" data-color="lavender"><span class="swatch-name">P3 Lav</span>color(p3 P3-coords)</div>
+                    <div class="swatch color-p3-orange" data-color="orange"><span class="swatch-name">P3 Orange</span>color(p3 1 .5 0)</div>
+                    <div class="swatch color-p3-teal" data-color="teal"><span class="swatch-name">P3 Teal</span>color(p3 0 .5 .5)</div>
+                    <div class="swatch color-p3-pink" data-color="pink"><span class="swatch-name">P3 Pink</span>color(p3 P3-coords)</div>
+                    <div class="swatch color-p3-lime" data-color="lime"><span class="swatch-name">P3 Lime</span>color(p3 .6 1 .1)</div>
+                    <div class="swatch color-p3-white" data-color="white"><span class="swatch-name">P3 White</span>color(p3 1 1 1)</div>
+                </div>
+            </div>
+            <div class="side-container">
+                <div class="side-title">WebGPU Canvas (drawElementImageToTexture)</div>
+                <div class="canvas-area">
+                    <canvas class="canvas-element" id="canvas-gpu-p3-p3" data-config="p3" content="drawable">
+                        <div class="swatch-grid" id="container-gpu-p3-p3" drawable>
+                            <div class="swatch color-p3-red" data-color="red"><span class="swatch-name">P3 Red</span>color(p3 1 0 0)</div>
+                            <div class="swatch color-p3-green" data-color="green"><span class="swatch-name">P3 Green</span>color(p3 0 1 0)</div>
+                            <div class="swatch color-p3-blue" data-color="blue"><span class="swatch-name">P3 Blue</span>color(p3 0 0 1)</div>
+                            <div class="swatch color-p3-cyan" data-color="cyan"><span class="swatch-name">P3 Cyan</span>color(p3 0 1 1)</div>
+                            <div class="swatch color-p3-magenta" data-color="magenta"><span class="swatch-name">P3 Mag</span>color(p3 1 0 1)</div>
+                            <div class="swatch color-p3-yellow" data-color="yellow"><span class="swatch-name">P3 Yel</span>color(p3 1 1 0)</div>
+                            <div class="swatch color-p3-lavender" data-color="lavender"><span class="swatch-name">P3 Lav</span>color(p3 P3-coords)</div>
+                            <div class="swatch color-p3-orange" data-color="orange"><span class="swatch-name">P3 Orange</span>color(p3 1 .5 0)</div>
+                            <div class="swatch color-p3-teal" data-color="teal"><span class="swatch-name">P3 Teal</span>color(p3 0 .5 .5)</div>
+                            <div class="swatch color-p3-pink" data-color="pink"><span class="swatch-name">P3 Pink</span>color(p3 P3-coords)</div>
+                            <div class="swatch color-p3-lime" data-color="lime"><span class="swatch-name">P3 Lime</span>color(p3 .6 1 .1)</div>
+                            <div class="swatch color-p3-white" data-color="white"><span class="swatch-name">P3 White</span>color(p3 1 1 1)</div>
+                        </div>
+                    </canvas>
+                    <div class="canvas-fallback">Your browser doesn't support this configuration. See the note at the top of the page.</div>
+                </div>
+            </div>
+        </div>
+        <div class="card-footer" id="obs-gpu-p3-p3">
+            <strong>Observation:</strong> On a Display-P3 display 10 of 12 swatches don't match (up to &Delta;117), even though both the texture and the canvas are Display-P3. In Chrome 157&ndash;161, <code>drawElementImageToTexture()</code> rasterizes the HTML in sRGB first, so P3 red arrives as <code>(0.918, 0.200, 0.137)</code>, which is sRGB red. The conversion itself works (see the sRGB section). On an sRGB display the swatches match.
+        </div>
+    </div>
+    <div class="comparison-card">
+        <div class="card-header">
+            <div class="card-title">3. HDR: texture rgba16float, drawElementImageToTexture colorSpace 'display-p3', configure({ format: 'rgba16float', colorSpace: 'display-p3', toneMapping: { mode: 'extended' } })</div>
+            <div class="card-badge badge-hdr">rgba16float / Display-P3 / extended</div>
+        </div>
+        <div class="settings">Requested: <code>texture: 'rgba16float', destination colorSpace: 'display-p3', configure({ format: 'rgba16float', colorSpace: 'display-p3', alphaMode: 'premultiplied', toneMapping: { mode: 'extended' } })</code><br>Actual: <code class="ctx-status" id="status-gpu-p3-hdr">&hellip;</code></div>
+        <div class="row-container">
+            <div class="side-container">
+                <div class="side-title">Pure HTML Element (Display-P3 input)</div>
+                <div class="patch-area swatch-grid">
+                    <div class="swatch color-p3-red" data-color="red"><span class="swatch-name">P3 Red</span>color(p3 1 0 0)</div>
+                    <div class="swatch color-p3-green" data-color="green"><span class="swatch-name">P3 Green</span>color(p3 0 1 0)</div>
+                    <div class="swatch color-p3-blue" data-color="blue"><span class="swatch-name">P3 Blue</span>color(p3 0 0 1)</div>
+                    <div class="swatch color-p3-cyan" data-color="cyan"><span class="swatch-name">P3 Cyan</span>color(p3 0 1 1)</div>
+                    <div class="swatch color-p3-magenta" data-color="magenta"><span class="swatch-name">P3 Mag</span>color(p3 1 0 1)</div>
+                    <div class="swatch color-p3-yellow" data-color="yellow"><span class="swatch-name">P3 Yel</span>color(p3 1 1 0)</div>
+                    <div class="swatch color-p3-lavender" data-color="lavender"><span class="swatch-name">P3 Lav</span>color(p3 P3-coords)</div>
+                    <div class="swatch color-p3-orange" data-color="orange"><span class="swatch-name">P3 Orange</span>color(p3 1 .5 0)</div>
+                    <div class="swatch color-p3-teal" data-color="teal"><span class="swatch-name">P3 Teal</span>color(p3 0 .5 .5)</div>
+                    <div class="swatch color-p3-pink" data-color="pink"><span class="swatch-name">P3 Pink</span>color(p3 P3-coords)</div>
+                    <div class="swatch color-p3-lime" data-color="lime"><span class="swatch-name">P3 Lime</span>color(p3 .6 1 .1)</div>
+                    <div class="swatch color-p3-white" data-color="white"><span class="swatch-name">P3 White</span>color(p3 1 1 1)</div>
+                </div>
+            </div>
+            <div class="side-container">
+                <div class="side-title">WebGPU Canvas (drawElementImageToTexture)</div>
+                <div class="canvas-area">
+                    <canvas class="canvas-element" id="canvas-gpu-p3-hdr" data-config="hdr" content="drawable">
+                        <div class="swatch-grid" id="container-gpu-p3-hdr" drawable>
+                            <div class="swatch color-p3-red" data-color="red"><span class="swatch-name">P3 Red</span>color(p3 1 0 0)</div>
+                            <div class="swatch color-p3-green" data-color="green"><span class="swatch-name">P3 Green</span>color(p3 0 1 0)</div>
+                            <div class="swatch color-p3-blue" data-color="blue"><span class="swatch-name">P3 Blue</span>color(p3 0 0 1)</div>
+                            <div class="swatch color-p3-cyan" data-color="cyan"><span class="swatch-name">P3 Cyan</span>color(p3 0 1 1)</div>
+                            <div class="swatch color-p3-magenta" data-color="magenta"><span class="swatch-name">P3 Mag</span>color(p3 1 0 1)</div>
+                            <div class="swatch color-p3-yellow" data-color="yellow"><span class="swatch-name">P3 Yel</span>color(p3 1 1 0)</div>
+                            <div class="swatch color-p3-lavender" data-color="lavender"><span class="swatch-name">P3 Lav</span>color(p3 P3-coords)</div>
+                            <div class="swatch color-p3-orange" data-color="orange"><span class="swatch-name">P3 Orange</span>color(p3 1 .5 0)</div>
+                            <div class="swatch color-p3-teal" data-color="teal"><span class="swatch-name">P3 Teal</span>color(p3 0 .5 .5)</div>
+                            <div class="swatch color-p3-pink" data-color="pink"><span class="swatch-name">P3 Pink</span>color(p3 P3-coords)</div>
+                            <div class="swatch color-p3-lime" data-color="lime"><span class="swatch-name">P3 Lime</span>color(p3 .6 1 .1)</div>
+                            <div class="swatch color-p3-white" data-color="white"><span class="swatch-name">P3 White</span>color(p3 1 1 1)</div>
+                        </div>
+                    </canvas>
+                    <div class="canvas-fallback">Your browser doesn't support this configuration. See the note at the top of the page.</div>
+                </div>
+            </div>
+        </div>
+        <div class="card-footer" id="obs-gpu-p3-hdr">
+            <strong>Observation:</strong> Same as row 2: the <code>rgba16float</code> texture receives sRGB-clipped values (P3 green lands as <code>(0.459, 0.985, 0.298)</code>), so wide-gamut colors are lost before they reach the texture.
+        </div>
+    </div>
+    <!-- SECTION: HTML in HDR -->
+    <h1 class="section-header section-hdr">HTML in HDR</h1>
+    <p class="section-intro">Swatches use <code>color(display-p3 &hellip;)</code> components above 1.0 (for example <code>color(display-p3 1.5 1.5 1.5)</code>), which are brighter than SDR white on an HDR display. Values above 1.0 need a float16 target with <code>toneMapping: { mode: 'extended' }</code>.</p>
+    <div class="comparison-card">
+        <div class="card-header">
+            <div class="card-title">1. sRGB: texture rgba8unorm, drawElementImageToTexture colorSpace 'srgb', configure({ format: 'rgba8unorm', colorSpace: 'srgb' })</div>
+            <div class="card-badge badge-srgb">rgba8unorm / sRGB</div>
+        </div>
+        <div class="settings">Requested: <code>texture: 'rgba8unorm', destination colorSpace: 'srgb', configure({ format: 'rgba8unorm', colorSpace: 'srgb', alphaMode: 'premultiplied' })</code><br>Actual: <code class="ctx-status" id="status-gpu-hdr-srgb">&hellip;</code></div>
+        <div class="row-container">
+            <div class="side-container">
+                <div class="side-title">Pure HTML Element (HDR input)</div>
+                <div class="patch-area swatch-grid">
+                    <div class="swatch color-hdr-red" data-color="red"><span class="swatch-name">HDR Red</span>color(p3 1.5 0 0)</div>
+                    <div class="swatch color-hdr-green" data-color="green"><span class="swatch-name">HDR Green</span>color(p3 0 1.5 0)</div>
+                    <div class="swatch color-hdr-blue" data-color="blue"><span class="swatch-name">HDR Blue</span>color(p3 0 0 1.5)</div>
+                    <div class="swatch color-hdr-cyan" data-color="cyan"><span class="swatch-name">HDR Cyan</span>color(p3 0 1.5 1.5)</div>
+                    <div class="swatch color-hdr-magenta" data-color="magenta"><span class="swatch-name">HDR Mag</span>color(p3 1.5 0 1.5)</div>
+                    <div class="swatch color-hdr-yellow" data-color="yellow"><span class="swatch-name">HDR Yel</span>color(p3 1.5 1.5 0)</div>
+                    <div class="swatch color-hdr-lavender" data-color="lavender"><span class="swatch-name">HDR Lav</span>color(p3 HDR-coords)</div>
+                    <div class="swatch color-hdr-orange" data-color="orange"><span class="swatch-name">HDR Orange</span>color(p3 1.5 .75 0)</div>
+                    <div class="swatch color-hdr-teal" data-color="teal"><span class="swatch-name">HDR Teal</span>color(p3 0 .8 .8)</div>
+                    <div class="swatch color-hdr-pink" data-color="pink"><span class="swatch-name">HDR Pink</span>color(p3 HDR-coords)</div>
+                    <div class="swatch color-hdr-lime" data-color="lime"><span class="swatch-name">HDR Lime</span>color(p3 .9 1.5 .15)</div>
+                    <div class="swatch color-hdr-white" data-color="white"><span class="swatch-name">HDR White</span>color(p3 1.5 1.5 1.5)</div>
+                </div>
+            </div>
+            <div class="side-container">
+                <div class="side-title">WebGPU Canvas (drawElementImageToTexture)</div>
+                <div class="canvas-area">
+                    <canvas class="canvas-element" id="canvas-gpu-hdr-srgb" data-config="srgb" content="drawable">
+                        <div class="swatch-grid" id="container-gpu-hdr-srgb" drawable>
+                            <div class="swatch color-hdr-red" data-color="red"><span class="swatch-name">HDR Red</span>color(p3 1.5 0 0)</div>
+                            <div class="swatch color-hdr-green" data-color="green"><span class="swatch-name">HDR Green</span>color(p3 0 1.5 0)</div>
+                            <div class="swatch color-hdr-blue" data-color="blue"><span class="swatch-name">HDR Blue</span>color(p3 0 0 1.5)</div>
+                            <div class="swatch color-hdr-cyan" data-color="cyan"><span class="swatch-name">HDR Cyan</span>color(p3 0 1.5 1.5)</div>
+                            <div class="swatch color-hdr-magenta" data-color="magenta"><span class="swatch-name">HDR Mag</span>color(p3 1.5 0 1.5)</div>
+                            <div class="swatch color-hdr-yellow" data-color="yellow"><span class="swatch-name">HDR Yel</span>color(p3 1.5 1.5 0)</div>
+                            <div class="swatch color-hdr-lavender" data-color="lavender"><span class="swatch-name">HDR Lav</span>color(p3 HDR-coords)</div>
+                            <div class="swatch color-hdr-orange" data-color="orange"><span class="swatch-name">HDR Orange</span>color(p3 1.5 .75 0)</div>
+                            <div class="swatch color-hdr-teal" data-color="teal"><span class="swatch-name">HDR Teal</span>color(p3 0 .8 .8)</div>
+                            <div class="swatch color-hdr-pink" data-color="pink"><span class="swatch-name">HDR Pink</span>color(p3 HDR-coords)</div>
+                            <div class="swatch color-hdr-lime" data-color="lime"><span class="swatch-name">HDR Lime</span>color(p3 .9 1.5 .15)</div>
+                            <div class="swatch color-hdr-white" data-color="white"><span class="swatch-name">HDR White</span>color(p3 1.5 1.5 1.5)</div>
+                        </div>
+                    </canvas>
+                    <div class="canvas-fallback">Your browser doesn't support this configuration. See the note at the top of the page.</div>
+                </div>
+            </div>
+        </div>
+        <div class="card-footer" id="obs-gpu-hdr-srgb">
+            <strong>Observation:</strong> Clipped to sRGB: on a Display-P3 display 10 of 12 swatches differ (up to &Delta;117), and nothing above 1.0 survives.
+        </div>
+    </div>
+    <div class="comparison-card">
+        <div class="card-header">
+            <div class="card-title">2. Display-P3: texture rgba8unorm, drawElementImageToTexture colorSpace 'display-p3', configure({ format: 'rgba8unorm', colorSpace: 'display-p3' })</div>
+            <div class="card-badge badge-p3">rgba8unorm / Display-P3</div>
+        </div>
+        <div class="settings">Requested: <code>texture: 'rgba8unorm', destination colorSpace: 'display-p3', configure({ format: 'rgba8unorm', colorSpace: 'display-p3', alphaMode: 'premultiplied' })</code><br>Actual: <code class="ctx-status" id="status-gpu-hdr-p3">&hellip;</code></div>
+        <div class="row-container">
+            <div class="side-container">
+                <div class="side-title">Pure HTML Element (HDR input)</div>
+                <div class="patch-area swatch-grid">
+                    <div class="swatch color-hdr-red" data-color="red"><span class="swatch-name">HDR Red</span>color(p3 1.5 0 0)</div>
+                    <div class="swatch color-hdr-green" data-color="green"><span class="swatch-name">HDR Green</span>color(p3 0 1.5 0)</div>
+                    <div class="swatch color-hdr-blue" data-color="blue"><span class="swatch-name">HDR Blue</span>color(p3 0 0 1.5)</div>
+                    <div class="swatch color-hdr-cyan" data-color="cyan"><span class="swatch-name">HDR Cyan</span>color(p3 0 1.5 1.5)</div>
+                    <div class="swatch color-hdr-magenta" data-color="magenta"><span class="swatch-name">HDR Mag</span>color(p3 1.5 0 1.5)</div>
+                    <div class="swatch color-hdr-yellow" data-color="yellow"><span class="swatch-name">HDR Yel</span>color(p3 1.5 1.5 0)</div>
+                    <div class="swatch color-hdr-lavender" data-color="lavender"><span class="swatch-name">HDR Lav</span>color(p3 HDR-coords)</div>
+                    <div class="swatch color-hdr-orange" data-color="orange"><span class="swatch-name">HDR Orange</span>color(p3 1.5 .75 0)</div>
+                    <div class="swatch color-hdr-teal" data-color="teal"><span class="swatch-name">HDR Teal</span>color(p3 0 .8 .8)</div>
+                    <div class="swatch color-hdr-pink" data-color="pink"><span class="swatch-name">HDR Pink</span>color(p3 HDR-coords)</div>
+                    <div class="swatch color-hdr-lime" data-color="lime"><span class="swatch-name">HDR Lime</span>color(p3 .9 1.5 .15)</div>
+                    <div class="swatch color-hdr-white" data-color="white"><span class="swatch-name">HDR White</span>color(p3 1.5 1.5 1.5)</div>
+                </div>
+            </div>
+            <div class="side-container">
+                <div class="side-title">WebGPU Canvas (drawElementImageToTexture)</div>
+                <div class="canvas-area">
+                    <canvas class="canvas-element" id="canvas-gpu-hdr-p3" data-config="p3" content="drawable">
+                        <div class="swatch-grid" id="container-gpu-hdr-p3" drawable>
+                            <div class="swatch color-hdr-red" data-color="red"><span class="swatch-name">HDR Red</span>color(p3 1.5 0 0)</div>
+                            <div class="swatch color-hdr-green" data-color="green"><span class="swatch-name">HDR Green</span>color(p3 0 1.5 0)</div>
+                            <div class="swatch color-hdr-blue" data-color="blue"><span class="swatch-name">HDR Blue</span>color(p3 0 0 1.5)</div>
+                            <div class="swatch color-hdr-cyan" data-color="cyan"><span class="swatch-name">HDR Cyan</span>color(p3 0 1.5 1.5)</div>
+                            <div class="swatch color-hdr-magenta" data-color="magenta"><span class="swatch-name">HDR Mag</span>color(p3 1.5 0 1.5)</div>
+                            <div class="swatch color-hdr-yellow" data-color="yellow"><span class="swatch-name">HDR Yel</span>color(p3 1.5 1.5 0)</div>
+                            <div class="swatch color-hdr-lavender" data-color="lavender"><span class="swatch-name">HDR Lav</span>color(p3 HDR-coords)</div>
+                            <div class="swatch color-hdr-orange" data-color="orange"><span class="swatch-name">HDR Orange</span>color(p3 1.5 .75 0)</div>
+                            <div class="swatch color-hdr-teal" data-color="teal"><span class="swatch-name">HDR Teal</span>color(p3 0 .8 .8)</div>
+                            <div class="swatch color-hdr-pink" data-color="pink"><span class="swatch-name">HDR Pink</span>color(p3 HDR-coords)</div>
+                            <div class="swatch color-hdr-lime" data-color="lime"><span class="swatch-name">HDR Lime</span>color(p3 .9 1.5 .15)</div>
+                            <div class="swatch color-hdr-white" data-color="white"><span class="swatch-name">HDR White</span>color(p3 1.5 1.5 1.5)</div>
+                        </div>
+                    </canvas>
+                    <div class="canvas-fallback">Your browser doesn't support this configuration. See the note at the top of the page.</div>
+                </div>
+            </div>
+        </div>
+        <div class="card-footer" id="obs-gpu-hdr-p3">
+            <strong>Observation:</strong> The same sRGB clipping as in the Display-P3 section: values outside sRGB or above 1.0 never reach the texture (the largest component is 1.0).
+        </div>
+    </div>
+    <div class="comparison-card">
+        <div class="card-header">
+            <div class="card-title">3. HDR: texture rgba16float, drawElementImageToTexture colorSpace 'display-p3', configure({ format: 'rgba16float', colorSpace: 'display-p3', toneMapping: { mode: 'extended' } })</div>
+            <div class="card-badge badge-hdr">rgba16float / Display-P3 / extended</div>
+        </div>
+        <div class="settings">Requested: <code>texture: 'rgba16float', destination colorSpace: 'display-p3', configure({ format: 'rgba16float', colorSpace: 'display-p3', alphaMode: 'premultiplied', toneMapping: { mode: 'extended' } })</code><br>Actual: <code class="ctx-status" id="status-gpu-hdr-hdr">&hellip;</code></div>
+        <div class="row-container">
+            <div class="side-container">
+                <div class="side-title">Pure HTML Element (HDR input)</div>
+                <div class="patch-area swatch-grid">
+                    <div class="swatch color-hdr-red" data-color="red"><span class="swatch-name">HDR Red</span>color(p3 1.5 0 0)</div>
+                    <div class="swatch color-hdr-green" data-color="green"><span class="swatch-name">HDR Green</span>color(p3 0 1.5 0)</div>
+                    <div class="swatch color-hdr-blue" data-color="blue"><span class="swatch-name">HDR Blue</span>color(p3 0 0 1.5)</div>
+                    <div class="swatch color-hdr-cyan" data-color="cyan"><span class="swatch-name">HDR Cyan</span>color(p3 0 1.5 1.5)</div>
+                    <div class="swatch color-hdr-magenta" data-color="magenta"><span class="swatch-name">HDR Mag</span>color(p3 1.5 0 1.5)</div>
+                    <div class="swatch color-hdr-yellow" data-color="yellow"><span class="swatch-name">HDR Yel</span>color(p3 1.5 1.5 0)</div>
+                    <div class="swatch color-hdr-lavender" data-color="lavender"><span class="swatch-name">HDR Lav</span>color(p3 HDR-coords)</div>
+                    <div class="swatch color-hdr-orange" data-color="orange"><span class="swatch-name">HDR Orange</span>color(p3 1.5 .75 0)</div>
+                    <div class="swatch color-hdr-teal" data-color="teal"><span class="swatch-name">HDR Teal</span>color(p3 0 .8 .8)</div>
+                    <div class="swatch color-hdr-pink" data-color="pink"><span class="swatch-name">HDR Pink</span>color(p3 HDR-coords)</div>
+                    <div class="swatch color-hdr-lime" data-color="lime"><span class="swatch-name">HDR Lime</span>color(p3 .9 1.5 .15)</div>
+                    <div class="swatch color-hdr-white" data-color="white"><span class="swatch-name">HDR White</span>color(p3 1.5 1.5 1.5)</div>
+                </div>
+            </div>
+            <div class="side-container">
+                <div class="side-title">WebGPU Canvas (drawElementImageToTexture)</div>
+                <div class="canvas-area">
+                    <canvas class="canvas-element" id="canvas-gpu-hdr-hdr" data-config="hdr" content="drawable">
+                        <div class="swatch-grid" id="container-gpu-hdr-hdr" drawable>
+                            <div class="swatch color-hdr-red" data-color="red"><span class="swatch-name">HDR Red</span>color(p3 1.5 0 0)</div>
+                            <div class="swatch color-hdr-green" data-color="green"><span class="swatch-name">HDR Green</span>color(p3 0 1.5 0)</div>
+                            <div class="swatch color-hdr-blue" data-color="blue"><span class="swatch-name">HDR Blue</span>color(p3 0 0 1.5)</div>
+                            <div class="swatch color-hdr-cyan" data-color="cyan"><span class="swatch-name">HDR Cyan</span>color(p3 0 1.5 1.5)</div>
+                            <div class="swatch color-hdr-magenta" data-color="magenta"><span class="swatch-name">HDR Mag</span>color(p3 1.5 0 1.5)</div>
+                            <div class="swatch color-hdr-yellow" data-color="yellow"><span class="swatch-name">HDR Yel</span>color(p3 1.5 1.5 0)</div>
+                            <div class="swatch color-hdr-lavender" data-color="lavender"><span class="swatch-name">HDR Lav</span>color(p3 HDR-coords)</div>
+                            <div class="swatch color-hdr-orange" data-color="orange"><span class="swatch-name">HDR Orange</span>color(p3 1.5 .75 0)</div>
+                            <div class="swatch color-hdr-teal" data-color="teal"><span class="swatch-name">HDR Teal</span>color(p3 0 .8 .8)</div>
+                            <div class="swatch color-hdr-pink" data-color="pink"><span class="swatch-name">HDR Pink</span>color(p3 HDR-coords)</div>
+                            <div class="swatch color-hdr-lime" data-color="lime"><span class="swatch-name">HDR Lime</span>color(p3 .9 1.5 .15)</div>
+                            <div class="swatch color-hdr-white" data-color="white"><span class="swatch-name">HDR White</span>color(p3 1.5 1.5 1.5)</div>
+                        </div>
+                    </canvas>
+                    <div class="canvas-fallback">Your browser doesn't support this configuration. See the note at the top of the page.</div>
+                </div>
+            </div>
+        </div>
+        <div class="card-footer" id="obs-gpu-hdr-hdr">
+            <strong>Observation:</strong> The canvas has the right settings (<code>getConfiguration()</code> reports <code>rgba16float</code> with <code>toneMapping: 'extended'</code>), but the texture never holds values above 1.0. <code>color(display-p3 1.5 1.5 1.5)</code> reads back as <code>(1, 1, 1)</code>, and HDR red as sRGB red <code>(0.918, 0.200, 0.139)</code>. If you need wide-gamut or HDR HTML today, use a 2D canvas with <code>colorType: 'float16'</code>.
+        </div>
+    </div>
+    <script type="module">
+        // Settings per row: the texture that receives the HTML, the color space the HTML is
+        // converted to while it is drawn into that texture, and the canvas configuration.
+        const ROW_SETTINGS = {
+            srgb: { textureFormat: 'rgba8unorm', colorSpace: 'srgb',
+                    configure: { format: 'rgba8unorm', colorSpace: 'srgb', alphaMode: 'premultiplied' } },
+            p3: { textureFormat: 'rgba8unorm', colorSpace: 'display-p3',
+                  configure: { format: 'rgba8unorm', colorSpace: 'display-p3', alphaMode: 'premultiplied' } },
+            hdr: { textureFormat: 'rgba16float', colorSpace: 'display-p3',
+                   configure: { format: 'rgba16float', colorSpace: 'display-p3', alphaMode: 'premultiplied',
+                                toneMapping: { mode: 'extended' } } },
+        };
+
+        // Fullscreen triangle that copies the texture 1:1 (textureLoad, no filtering).
+        const SHADER = /* wgsl */ `
+            @vertex fn vs(@builtin(vertex_index) i: u32) -> @builtin(position) vec4f {
+                let pos = array(vec2f(-1.0, -3.0), vec2f(-1.0, 1.0), vec2f(3.0, 1.0));
+                return vec4f(pos[i], 0.0, 1.0);
+            }
+            @group(0) @binding(0) var html: texture_2d<f32>;
+            @fragment fn fs(@builtin(position) p: vec4f) -> @location(0) vec4f {
+                return textureLoad(html, vec2i(p.xy), 0);
+            }`;
+
+        // Exposed for automated color measurements; not needed by the demo itself.
+        window.colorDemo = { device: null, canvases: [], paints: 0 };
+
+        function showUnsupported(reason) {
+            const banner = document.getElementById('supportBanner');
+            banner.querySelector('.reason').textContent = reason;
+            banner.classList.add('visible');
+            document.querySelectorAll('.canvas-area').forEach((area) => area.classList.add('unsupported'));
+            document.querySelectorAll('.ctx-status').forEach((s) => s.textContent = 'not available');
+        }
+
+        async function main() {
+            if (!('content' in HTMLCanvasElement.prototype) || !('onpaint' in HTMLCanvasElement.prototype)) {
+                return showUnsupported('HTML-in-Canvas is not available.');
+            }
+            if (!navigator.gpu) {
+                return showUnsupported('WebGPU is not available (it requires a secure context).');
+            }
+            if (!('drawElementImageToTexture' in GPUQueue.prototype)) {
+                return showUnsupported('GPUQueue.drawElementImageToTexture() is not available.');
+            }
+            const adapter = await navigator.gpu.requestAdapter();
+            if (!adapter) {
+                return showUnsupported('No WebGPU adapter is available.');
+            }
+            const device = await adapter.requestDevice();
+            window.colorDemo.device = device;
+            device.lost.then((info) => console.warn('WebGPU device lost:', info.message));
+
+            const module = device.createShaderModule({ code: SHADER });
+            const pipelines = new Map();
+            const pipelineFor = (format) => {
+                if (!pipelines.has(format)) {
+                    pipelines.set(format, device.createRenderPipeline({
+                        layout: 'auto',
+                        vertex: { module },
+                        fragment: { module, targets: [{ format }] },
+                    }));
+                }
+                return pipelines.get(format);
+            };
+
+            document.querySelectorAll('canvas[data-config]').forEach((canvas) => {
+                const settings = ROW_SETTINGS[canvas.dataset.config];
+                const element = canvas.querySelector('[drawable]');
+                const context = canvas.getContext('webgpu');
+                context.configure({ device, ...settings.configure });
+
+                const cfg = context.getConfiguration?.() ?? settings.configure;
+                const status = document.getElementById(canvas.id.replace('canvas-', 'status-'));
+                status.textContent = `texture: '${settings.textureFormat}', destination colorSpace: '${settings.colorSpace}', ` +
+                    `configure: { format: '${cfg.format}', colorSpace: '${cfg.colorSpace}', alphaMode: '${cfg.alphaMode}'` +
+                    (cfg.toneMapping ? `, toneMapping: { mode: '${cfg.toneMapping.mode}' }` : '') + ' }';
+                // Highlight (orange) any requested setting the browser didn't apply.
+                const mismatch = cfg.colorSpace !== settings.configure.colorSpace ||
+                    (!!settings.configure.toneMapping && cfg.toneMapping?.mode !== settings.configure.toneMapping.mode);
+                status.classList.toggle('mismatch', mismatch);
+
+                const entry = { canvas, settings, texture: null };
+                window.colorDemo.canvases.push(entry);
+
+                new ResizeObserver(([e]) => {
+                    const box = e.devicePixelContentBoxSize?.[0];
+                    canvas.width = box ? box.inlineSize : Math.round(e.contentRect.width * devicePixelRatio);
+                    canvas.height = box ? box.blockSize : Math.round(e.contentRect.height * devicePixelRatio);
+                    canvas.requestPaint();
+                }).observe(canvas, { box: 'device-pixel-content-box' });
+
+                canvas.onpaint = () => {
+                    const { width, height } = canvas;
+                    if (!entry.texture || entry.texture.width !== width || entry.texture.height !== height) {
+                        entry.texture?.destroy();
+                        entry.texture = device.createTexture({
+                            size: [width, height],
+                            format: settings.textureFormat,
+                            usage: GPUTextureUsage.TEXTURE_BINDING | GPUTextureUsage.COPY_DST |
+                                   GPUTextureUsage.COPY_SRC | GPUTextureUsage.RENDER_ATTACHMENT,
+                        });
+                    }
+                    // Draw the HTML into the texture. Like copyExternalImageToTexture(), the
+                    // destination colorSpace decides which color space the HTML is converted to.
+                    device.queue.drawElementImageToTexture(
+                        { source: element },
+                        { texture: entry.texture, size: { width, height },
+                          colorSpace: settings.colorSpace, premultipliedAlpha: true });
+
+                    const pipeline = pipelineFor(settings.configure.format);
+                    const bindGroup = device.createBindGroup({
+                        layout: pipeline.getBindGroupLayout(0),
+                        entries: [{ binding: 0, resource: entry.texture.createView() }],
+                    });
+                    const encoder = device.createCommandEncoder();
+                    const pass = encoder.beginRenderPass({
+                        colorAttachments: [{
+                            view: context.getCurrentTexture().createView(),
+                            clearValue: [0, 0, 0, 0], loadOp: 'clear', storeOp: 'store',
+                        }],
+                    });
+                    pass.setPipeline(pipeline);
+                    pass.setBindGroup(0, bindGroup);
+                    pass.draw(3);
+                    pass.end();
+                    device.queue.submit([encoder.finish()]);
+                    window.colorDemo.paints++;
+                };
+            });
+        }
+
+        main().catch((e) => {
+            console.error(e);
+            showUnsupported(`WebGPU setup failed: ${e.message}`);
+        });
+
+        // --- Configuration Menu Checkbox Handler ---
+        document.querySelectorAll('.color-checkbox').forEach((cb) => {
+            cb.addEventListener('change', (e) => {
+                const color = e.target.dataset.color;
+                document.querySelectorAll(`.swatch[data-color="${color}"]`).forEach((sw) => {
+                    sw.classList.toggle('hidden-swatch', !e.target.checked);
+                });
+                // Canvas children changed: ask every canvas to repaint.
+                document.querySelectorAll('.canvas-element').forEach((canvas) => canvas.requestPaint?.());
+            });
+        });
+
+        // Collapse / Expand Menu Controls
+        const colorMenu = document.getElementById('colorMenu');
+        const openMenuBtn = document.getElementById('openMenuBtn');
+        document.getElementById('toggleMenuBtn').addEventListener('click', () => {
+            colorMenu.style.transform = 'translateX(-260px)';
+            colorMenu.style.opacity = '0';
+            setTimeout(() => {
+                colorMenu.style.display = 'none';
+                openMenuBtn.style.display = 'flex';
+            }, 300);
+        });
+        openMenuBtn.addEventListener('click', () => {
+            openMenuBtn.style.display = 'none';
+            colorMenu.style.display = 'block';
+            setTimeout(() => {
+                colorMenu.style.transform = 'translateX(0)';
+                colorMenu.style.opacity = '1';
+            }, 10);
+        });
+    </script>
+
+  <a href="https://github.com/GoogleChromeLabs/css-web-ui-demos/blob/main/html-in-canvas/public/demos/color-space-comparison-webgpu.html" class="github-link" target="_blank" rel="noopener noreferrer">
+    View Source
+  </a>
+</body>
+
+</html>
