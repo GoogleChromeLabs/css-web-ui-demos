@@ -23,7 +23,6 @@
     body {
       margin: 0;
       padding: 0;
-      overflow-x: hidden;
       background-color: var(--md-sys-color-background);
       color: var(--md-sys-color-on-background);
       font-family: system-ui, sans-serif;
@@ -49,7 +48,7 @@
 
     .container {
       display: grid;
-      grid-template-columns: repeat(auto-fit, minmax(450px, 1fr));
+      grid-template-columns: repeat(auto-fit, minmax(min(100%, 450px), 1fr));
       gap: 30px;
       padding: 0 40px 40px;
       max-width: 1600px;
@@ -57,6 +56,7 @@
     }
 
     .card {
+      min-width: 0;
       background: var(--md-sys-color-surface-container);
       border-radius: 16px;
       padding: 24px;
@@ -84,6 +84,70 @@
       text-transform: uppercase;
       letter-spacing: 1px;
       text-align: center;
+    }
+
+    .grouped-bar-chart {
+      --prod-a-fill: #fa00c8;
+      --prod-b-fill: #7b6888;
+      --prod-c-fill: #0094b4;
+    }
+
+    @media (prefers-color-scheme: dark) {
+      :root:not(:has(.light-only)) .grouped-bar-chart {
+        --prod-a-fill: #ff00cc;
+        --prod-c-fill: #00d2ff;
+      }
+    }
+
+    .chart-legend {
+      margin-bottom: 8px;
+      font-size: 0.875rem;
+    }
+
+    .chart-legend ul {
+      display: flex;
+      flex-wrap: wrap;
+      gap: 4px 14px;
+      list-style: none;
+    }
+
+    .chart-legend li {
+      display: flex;
+      align-items: center;
+      gap: 6px;
+    }
+
+    .chart-legend li::before {
+      content: "";
+      width: 12px;
+      height: 12px;
+      border-radius: 3px;
+      background-color: var(--series-color);
+    }
+
+    .chart-fallback-note {
+      text-align: center;
+      margin: 0 16px 20px;
+    }
+
+    .chart-data {
+      width: 100%;
+      border-collapse: collapse;
+      color: var(--md-sys-color-on-surface);
+      font-size: 0.875rem;
+    }
+
+    .chart-data caption {
+      text-align: left;
+      margin-bottom: 8px;
+    }
+
+    .chart-data th,
+    .chart-data td {
+      padding: 6px 4px;
+      border-bottom: 1px solid var(--md-sys-color-outline-variant);
+      text-align: left;
+      vertical-align: top;
     }
 
     .chart-canvas {
@@ -128,7 +192,51 @@
       outline: none;
     }
 
+    .interactive-label:focus-visible {
+      box-shadow: inset 0 0 0 2px currentColor;
+    }
+
+    @media (max-width: 600px) {
+      h1 {
+        padding: 24px 16px 8px;
+        font-size: clamp(1.75rem, 6vw, 2.5rem);
+        letter-spacing: normal;
+      }
+
+      .subtitle {
+        margin: 0 16px 20px;
+        font-size: 1rem;
+      }
+
+      .container {
+        grid-template-columns: minmax(0, 1fr);
+        gap: 16px;
+        padding: 0 12px 16px;
+      }
+
+      .card {
+        padding: 16px 12px;
+      }
+
+      .chart-title {
+        margin-bottom: 8px;
+        font-size: 1rem;
+      }
+
+      .chart-canvas {
+        height: clamp(250px, 64vw, 300px);
+      }
+
+      .github-link {
+        position: static;
+        display: table;
+        min-height: 24px;
+        margin: 0 auto 16px;
+      }
+    }
+
     .bar-segment {
+      cursor: help;
       border: none;
       background: transparent;
       padding: 0;
@@ -139,13 +247,21 @@
       justify-content: center;
     }
 
+    .bar-segment:is(:hover, :focus-visible) {
+      background: transparent;
+      box-shadow: inset 0 0 0 1px #fff, inset 0 0 0 2px #000;
+    }
+
+    .bar-segment:focus-visible {
+      box-shadow: inset 0 0 0 1px #fff, inset 0 0 0 3px #000;
+    }
+
     .bar-text {
       writing-mode: vertical-rl;
       transform: rotate(180deg);
       font-size: 9px;
       font-weight: 700;
-      color: rgba(255, 255, 255, 0.9);
-      text-shadow: 0 1px 2px rgba(0, 0, 0, 0.5);
+      color: var(--bar-label-color);
       text-transform: uppercase;
       letter-spacing: 0.5px;
       pointer-events: none;
@@ -175,70 +291,48 @@
 
     /* Tooltip */
     .tooltip {
-      position: absolute;
+      position: fixed;
+      top: 0;
+      left: 0;
+      width: max-content;
+      max-width: min(240px, calc(100% - 16px));
+      overflow-wrap: anywhere;
       text-align: center;
       padding: 8px 12px;
       font-size: 13px;
       background: var(--md-sys-color-inverse-surface);
       color: var(--md-sys-color-inverse-on-surface);
       border-radius: 6px;
-      pointer-events: none;
-      opacity: 0;
-      transition: opacity 0.2s;
       z-index: 1000;
       box-shadow: 0 4px 12px rgba(0, 0, 0, 0.4);
       font-weight: 500;
     }
 
-    /* Doughnut Slice Tooltip CSS */
+    /* Keep label contrast independent of the slice color. */
     .donut-slice {
-      position: absolute;
       display: inline-block;
-      overflow: visible; /* Allow tooltip to overflow the button */
+      cursor: help;
+      background-color: #161820;
+      color: #fff;
+      padding: 4px 6px;
+      font-weight: 600;
+      transition: none;
     }
 
-    .donut-slice .donut-tooltip {
-      visibility: hidden;
-      width: 240px;
-      background-color: rgba(20, 20, 25, 0.95);
-      color: #ffffff;
-      text-align: center;
-      padding: 8px 12px;
-      border-radius: 6px;
-      border: 1.5px solid var(--border-color, var(--md-sys-color-primary));
-      font-size: 11px;
-      font-family: system-ui, -apple-system, sans-serif;
-      white-space: normal;
-      word-wrap: break-word;
-      box-shadow: 0 4px 12px rgba(0, 0, 0, 0.4);
-      font-weight: bold;
-      
-      /* Position the tooltip text above the button */
-      position: absolute;
-      z-index: 100;
-      bottom: 130%;
-      left: 50%;
-      transform: translateX(-50%);
-      
-      pointer-events: none; /* Avoid blocking mouse moves */
+    .donut-slice:is(:hover, :focus-visible) {
+      background-color: #fff;
+      color: #161820;
     }
 
-    /* Tooltip arrow */
-    .donut-slice .donut-tooltip::after {
-      content: "";
-      position: absolute;
-      top: 100%; /* Bottom of tooltip */
-      left: 50%;
-      margin-left: -5px;
-      border-width: 5px;
-      border-style: solid;
-      border-color: var(--border-color, var(--md-sys-color-primary)) transparent transparent transparent;
+    .donut-slice:focus-visible {
+      box-shadow: inset 0 0 0 1px #fff, inset 0 0 0 3px #161820;
     }
 
-    /* Show tooltip on hover or focus */
-    .donut-slice:hover .donut-tooltip,
-    .donut-slice:focus-visible .donut-tooltip {
-      visibility: visible;
+    @media (forced-colors: active) {
+      .interactive-label:focus-visible {
+        outline: 2px solid CanvasText;
+        outline-offset: -2px;
+      }
     }
   </style>
 </head>
@@ -247,60 +341,18 @@
 
   <h1>D3.js Visualization Showcase</h1>
   <div class="subtitle">D3.js charts rendered with HTML-in-Canvas</div>
+  <p id="chart-fallback-note" class="chart-fallback-note" hidden>
+    Interactive charts are unavailable. The tables below show the chart data.
+  </p>
 
   <div class="container" role="main">
     <!-- Card 1: Grouped Bar Chart -->
-    <div class="card" role="region" aria-label="Grouped Bar Chart">
+    <div class="card grouped-bar-chart" role="region" aria-label="Grouped Bar Chart">
       <div class="chart-title">Grouped Bar Chart</div>
-      <canvas id="chart1" class="chart-canvas" content="drawable" layoutsubtree>
-        <!-- Axis Labels -->
-        <span drawable class="interactive-label group-label" data-group="Q1">Q1</span>
-        <span drawable class="interactive-label group-label" data-group="Q2">Q2</span>
-        <span drawable class="interactive-label group-label" data-group="Q3">Q3</span>
-        <span drawable class="interactive-label group-label" data-group="Q4">Q4</span>
-
-        <!-- Interactive hover segments -->
-        <!-- Q1 -->
-        <button drawable class="interactive-label bar-segment" data-group="Q1" data-sub="Prod A" data-val="15">
-          <span class="bar-text">a bit</span>
-        </button>
-        <button drawable class="interactive-label bar-segment" data-group="Q1" data-sub="Prod B" data-val="55">
-          <span class="bar-text">average</span>
-        </button>
-        <button drawable class="interactive-label bar-segment" data-group="Q1" data-sub="Prod C" data-val="65">
-          <span class="bar-text">a lot</span>
-        </button>
-        <!-- Q2 -->
-        <button drawable class="interactive-label bar-segment" data-group="Q2" data-sub="Prod A" data-val="50">
-          <span class="bar-text">average</span>
-        </button>
-        <button drawable class="interactive-label bar-segment" data-group="Q2" data-sub="Prod B" data-val="25">
-          <span class="bar-text">a bit</span>
-        </button>
-        <button drawable class="interactive-label bar-segment" data-group="Q2" data-sub="Prod C" data-val="75">
-          <span class="bar-text">a lot</span>
-        </button>
-        <!-- Q3 -->
-        <button drawable class="interactive-label bar-segment" data-group="Q3" data-sub="Prod A" data-val="85">
-          <span class="bar-text">a lot</span>
-        </button>
-        <button drawable class="interactive-label bar-segment" data-group="Q3" data-sub="Prod B" data-val="65">
-          <span class="bar-text">a lot</span>
-        </button>
-        <button drawable class="interactive-label bar-segment" data-group="Q3" data-sub="Prod C" data-val="20">
-          <span class="bar-text">a bit</span>
-        </button>
-        <!-- Q4 -->
-        <button drawable class="interactive-label bar-segment" data-group="Q4" data-sub="Prod A" data-val="70">
-          <span class="bar-text">a lot</span>
-        </button>
-        <button drawable class="interactive-label bar-segment" data-group="Q4" data-sub="Prod B" data-val="50">
-          <span class="bar-text">average</span>
-        </button>
-        <button drawable class="interactive-label bar-segment" data-group="Q4" data-sub="Prod C" data-val="80">
-          <span class="bar-text">a lot</span>
-        </button>
-      </canvas>
+      <div id="chart1-legend" class="chart-legend" hidden>
+        <ul role="list" aria-label="Products"></ul>
+      </div>
+      <canvas id="chart1" class="chart-canvas" content="drawable" layoutsubtree></canvas>
     </div>
 
     <!-- Card 2: Donut Chart -->
@@ -308,32 +360,10 @@
       <div class="chart-title">Donut Chart</div>
       <canvas id="chart2" class="chart-canvas" content="drawable" layoutsubtree>
         <!-- Donut Center Element -->
-        <div drawable class="donut-center" style="width: 120px; height: 120px;">
+        <div drawable class="donut-center" style="width: 88px; height: 64px;">
           <span class="val">100%</span>
           <span class="lbl">Fruit</span>
         </div>
-
-        <!-- Slice Interactive Overlays with nested HTML/CSS Tooltips -->
-        <button drawable class="interactive-label donut-slice" data-key="Apple" data-val="35" style="--border-color: #ff00cc;">
-          Apple
-          <span class="donut-tooltip">Apple (35%): Apple is a crisp, sweet and juicy pome fruit.</span>
-        </button>
-        <button drawable class="interactive-label donut-slice" data-key="Blackberry" data-val="25" style="--border-color: #7b6888;">
-          Blackberry
-          <span class="donut-tooltip">Blackberry (25%): Blackberry is a delicious aggregate bramble fruit.</span>
-        </button>
-        <button drawable class="interactive-label donut-slice" data-key="Durian" data-val="20" style="--border-color: #00d2ff;">
-          Durian
-          <span class="donut-tooltip">Durian (20%): Durian is a spiky, highly aromatic tropical fruit.</span>
-        </button>
-        <button drawable class="interactive-label donut-slice" data-key="Cherry" data-val="12" style="--border-color: #ffeb3b;">
-          Cherry
-          <span class="donut-tooltip">Cherry (12%): Cherry is a sweet, bright red summer stone fruit.</span>
-        </button>
-        <button drawable class="interactive-label donut-slice" data-key="Fig" data-val="8" style="--border-color: #4daf4a;">
-          Fig
-          <span class="donut-tooltip">Fig (8%): Fig is a unique, soft and sweet aggregate flower-fruit.</span>
-        </button>
       </canvas>
     </div>
 
@@ -352,13 +382,18 @@
     </div>
   </div>
 
-  <div class="tooltip" id="tooltip"></div>
+  <div class="tooltip" id="tooltip" aria-hidden="true" hidden></div>
 
   <script>
-    const tooltip = d3.select("#tooltip");
-
-    // Global layout parameters
-    const margin = { top: 20, right: 25, bottom: 45, left: 55 };
+    const supportsCanvasCharts = Boolean(window.d3)
+      && typeof HTMLCanvasElement.prototype.requestPaint === "function"
+      && typeof window.CanvasRenderingContext2D?.prototype.drawElementImage === "function";
+    const tooltip = document.getElementById("tooltip");
+    let tooltipOwner = null;
+    let hoveredMark = null;
+    let focusedMark = null;
+    let preferFocusedMark = false;
+    let tooltipHovered = false;
     let animationProgress = 0;
 
     // Ease function
@@ -383,65 +418,150 @@
       ctx.fill();
     }
 
-    function drawAndSync2D(ctx, el, x, y) {
-      const transform = ctx.drawElementImage(el, x, y);
-      if (transform !== undefined && typeof transform?.toString === "function") {
-        el.style.transform = transform.toString();
-      } else if (el.style.transform) {
-        el.style.transform = "";
+    function drawLabel(ctx, element, x, y, width = element.offsetWidth, height = element.offsetHeight) {
+      // The context transform converts explicit CSS-pixel dimensions to canvas pixels.
+      ctx.drawElementImage(element, x, y, width, height);
+    }
+
+    function showChartData(canvas, { caption, columns, rows }) {
+      const table = document.createElement("table");
+      table.className = "chart-data";
+      table.createCaption().textContent = caption;
+
+      const header = table.createTHead().insertRow();
+      for (const column of columns) {
+        const cell = document.createElement("th");
+        cell.scope = "col";
+        cell.textContent = column;
+        header.append(cell);
       }
+
+      const body = table.createTBody();
+      for (const [label, ...values] of rows) {
+        const row = body.insertRow();
+        const heading = document.createElement("th");
+        heading.scope = "row";
+        heading.textContent = label;
+        row.append(heading);
+        for (const value of values) {
+          row.insertCell().textContent = value;
+        }
+      }
+
+      canvas.replaceWith(table);
     }
 
     // Base Canvas setup utility with DPR resize observer
-    function initCanvasChart(canvasId, buildDom, onPaint) {
+    function initCanvasChart(canvasId, buildDom, onPaint, getFallbackData) {
       const canvas = document.getElementById(canvasId);
+      if (!supportsCanvasCharts) {
+        showChartData(canvas, getFallbackData(canvas));
+        return;
+      }
+
       const ctx = canvas.getContext("2d");
 
       // Build interactive DOM elements inside the canvas
       buildDom(canvas);
 
+      let width = 0;
+      let height = 0;
       canvas.onpaint = () => {
-        const dpr = window.devicePixelRatio || 1;
-        const logicalWidth = canvas.clientWidth;
-        const logicalHeight = canvas.clientHeight;
-        
+        if (!width || !height) return;
+
         ctx.reset();
-        onPaint(canvas, ctx, logicalWidth, logicalHeight, dpr);
+        ctx.scale(canvas.width / width, canvas.height / height);
+        onPaint(canvas, ctx, width, height);
+        if (tooltipOwner?.element.closest("canvas") === canvas) positionTooltip();
       };
 
       const observer = new ResizeObserver(([entry]) => {
-        const box = entry.devicePixelContentBoxSize[0];
-        canvas.width = box.inlineSize;
-        canvas.height = box.blockSize;
+        ({ width, height } = entry.contentRect);
+        const box = entry.devicePixelContentBoxSize?.[0];
+        canvas.width = box?.inlineSize ?? Math.round(width * window.devicePixelRatio);
+        canvas.height = box?.blockSize ?? Math.round(height * window.devicePixelRatio);
         canvas.requestPaint();
       });
       observer.observe(canvas, { box: "device-pixel-content-box" });
     }
 
-    // Unified tooltip handler
-    function bindTooltipEvents(element, getHtml) {
-      element.addEventListener("mouseenter", (e) => {
-        tooltip.style("opacity", 1)
-          .html(getHtml())
-          .style("left", (e.pageX + 15) + "px")
-          .style("top", (e.pageY - 35) + "px");
+    function positionTooltip() {
+      if (!tooltipOwner) return;
+
+      const { clientWidth, clientHeight } = document.documentElement;
+      const rect = tooltipOwner.element.getBoundingClientRect();
+      tooltip.hidden = rect.bottom <= 0 || rect.top >= clientHeight;
+      if (tooltip.hidden) return;
+
+      const inset = 8;
+      const { offsetWidth, offsetHeight } = tooltip;
+      const left = rect.left + (rect.width - offsetWidth) / 2;
+      // Touch the mark so the pointer can move directly onto the tooltip.
+      const above = rect.top - offsetHeight + 1;
+      const below = rect.bottom - 1;
+      const top = above >= inset || rect.top > clientHeight - rect.bottom ? above : below;
+      tooltip.style.left = `${Math.max(inset, Math.min(left, clientWidth - offsetWidth - inset))}px`;
+      tooltip.style.top = `${Math.max(inset, Math.min(top, clientHeight - offsetHeight - inset))}px`;
+    }
+
+    function updateTooltip() {
+      const pointerMark = hoveredMark ?? (tooltipHovered ? tooltipOwner : null);
+      const mark = preferFocusedMark ? focusedMark ?? pointerMark : pointerMark ?? focusedMark;
+      if (tooltipOwner !== mark) {
+        tooltipOwner = mark;
+        tooltip.textContent = mark?.label ?? "";
+      }
+      tooltip.hidden = !mark;
+      positionTooltip();
+    }
+
+    tooltip.addEventListener("mouseenter", () => {
+      tooltipHovered = true;
+    });
+    tooltip.addEventListener("mouseleave", (event) => {
+      tooltipHovered = false;
+      if (tooltipOwner?.element.contains(event.relatedTarget)) hoveredMark = tooltipOwner;
+      updateTooltip();
+    });
+    document.addEventListener("keydown", (event) => {
+      if (event.key !== "Escape" || !tooltipOwner) return;
+      hoveredMark = null;
+      focusedMark = null;
+      preferFocusedMark = false;
+      tooltipHovered = false;
+      updateTooltip();
+    });
+    window.addEventListener("scroll", positionTooltip, { passive: true });
+    window.addEventListener("resize", positionTooltip);
+
+    function bindTooltipEvents(element, label) {
+      const mark = { element, label };
+      element.addEventListener("mouseenter", () => {
+        hoveredMark = mark;
+        updateTooltip();
       });
-      element.addEventListener("mousemove", (e) => {
-        tooltip.style("left", (e.pageX + 15) + "px")
-          .style("top", (e.pageY - 35) + "px");
+      element.addEventListener("mousemove", () => {
+        if (!preferFocusedMark || hoveredMark !== mark) return;
+        preferFocusedMark = false;
+        updateTooltip();
       });
-      element.addEventListener("mouseleave", () => {
-        tooltip.style("opacity", 0);
+      element.addEventListener("mouseleave", (event) => {
+        if (hoveredMark !== mark) return;
+        tooltipHovered = tooltip.contains(event.relatedTarget);
+        hoveredMark = null;
+        updateTooltip();
       });
-      element.addEventListener("focus", (e) => {
-        const rect = e.target.getBoundingClientRect();
-        tooltip.style("opacity", 1)
-          .html(getHtml())
-          .style("left", (window.scrollX + rect.left + rect.width/2) + "px")
-          .style("top", (window.scrollY + rect.top - 40) + "px");
+      element.addEventListener("focus", () => {
+        focusedMark = mark;
+        preferFocusedMark = true;
+        tooltipHovered = false;
+        updateTooltip();
       });
       element.addEventListener("blur", () => {
-        tooltip.style("opacity", 0);
+        if (focusedMark !== mark) return;
+        focusedMark = null;
+        preferFocusedMark = false;
+        updateTooltip();
       });
     }
 
@@ -449,130 +569,244 @@
     // Chart 1: Grouped Bar Chart
     // ----------------------------------------------------
     {
-      const groups = ["Q1", "Q2", "Q3", "Q4"];
-      const subgroups = ["Prod A", "Prod B", "Prod C"];
-      const data = [
-        { group: "Q1", "Prod A": 15, "Prod B": 55, "Prod C": 65 },
-        { group: "Q2", "Prod A": 50, "Prod B": 25, "Prod C": 75 },
-        { group: "Q3", "Prod A": 85, "Prod B": 65, "Prod C": 20 },
-        { group: "Q4", "Prod A": 70, "Prod B": 50, "Prod C": 80 }
+      const products = [
+        { key: "a", name: "Prod A", fillProperty: "--prod-a-fill", labelColor: "#000" },
+        { key: "b", name: "Prod B", fillProperty: "--prod-b-fill", labelColor: "#fff" },
+        { key: "c", name: "Prod C", fillProperty: "--prod-c-fill", labelColor: "#000" }
       ];
-
-      const colorMap = {
-        "Prod A": "#ff00cc",
-        "Prod B": "#7b6888",
-        "Prod C": "#00d2ff"
-      };
+      const data = [
+        {
+          quarter: "Q1",
+          values: {
+            a: { value: 15, text: "a bit" },
+            b: { value: 55, text: "average" },
+            c: { value: 65, text: "a lot" }
+          }
+        },
+        {
+          quarter: "Q2",
+          values: {
+            a: { value: 50, text: "average" },
+            b: { value: 25, text: "a bit" },
+            c: { value: 75, text: "a lot" }
+          }
+        },
+        {
+          quarter: "Q3",
+          values: {
+            a: { value: 85, text: "a lot" },
+            b: { value: 65, text: "a lot" },
+            c: { value: 20, text: "a bit" }
+          }
+        },
+        {
+          quarter: "Q4",
+          values: {
+            a: { value: 70, text: "a lot" },
+            b: { value: 50, text: "average" },
+            c: { value: 80, text: "a lot" }
+          }
+        }
+      ];
+      const quarters = data.map(d => d.quarter);
+      const productNames = products.map(product => product.name);
+      const bars = data.flatMap(({ quarter, values }) => products.map(product => ({
+        quarter,
+        product,
+        ...values[product.key]
+      })));
+      const barLabels = new Map();
+      const quarterLabels = new Map();
 
       const buildDom = (canvas) => {
-        data.forEach(g => {
-          subgroups.forEach(sub => {
-            const segment = canvas.querySelector(`.bar-segment[data-group="${g.group}"][data-sub="${sub}"]`);
-            if (segment) {
-              bindTooltipEvents(segment, () => `${g.group} - ${sub}: ${g[sub]}`);
-            }
+        const legend = document.getElementById("chart1-legend");
+        d3.select(legend).select("ul").selectAll("li")
+          .data(products)
+          .join("li")
+          .style("--series-color", product => `var(${product.fillProperty})`)
+          .text(product => product.name);
+        legend.hidden = false;
+
+        d3.select(canvas).selectAll(".group-label")
+          .data(quarters)
+          .join("span")
+          .attr("class", "interactive-label group-label")
+          .attr("drawable", "")
+          .text(quarter => quarter)
+          .each(function (quarter) {
+            quarterLabels.set(quarter, this);
           });
-        });
+
+        d3.select(canvas).selectAll(".bar-segment")
+          .data(bars)
+          .join("span")
+          .attr("class", "interactive-label bar-segment")
+          .attr("drawable", "")
+          .attr("tabindex", 0)
+          .attr("role", "img")
+          .attr("aria-roledescription", "chart bar")
+          .style("--bar-label-color", bar => bar.product.labelColor)
+          .each(function (bar) {
+            const valueLabel = `${bar.quarter}, ${bar.product.name}: ${bar.value}`;
+            this.setAttribute("aria-label", `${bar.text}, ${valueLabel}`);
+            barLabels.set(bar, this);
+            bindTooltipEvents(this, valueLabel);
+          })
+          .append("span")
+          .attr("class", "bar-text")
+          .text(bar => bar.text);
+
+        window.matchMedia("(prefers-color-scheme: dark)").addEventListener("change", () => canvas.requestPaint());
       };
 
-      const onPaint = (canvas, ctx, width, height, dpr) => {
+      const onPaint = (canvas, ctx, width, height) => {
+        ctx.font = "11px system-ui, sans-serif";
+        const tickPadding = 7;
+        const leftMargin = Math.ceil(ctx.measureText("100").width) + tickPadding + 2;
+        const margin = { top: 12, right: Math.min(24, width * 0.05), bottom: 28, left: leftMargin };
         const chartWidth = width - margin.left - margin.right;
         const chartHeight = height - margin.top - margin.bottom;
 
-        const x0 = d3.scaleBand().domain(groups).range([0, chartWidth]).padding(0.25);
-        const x1 = d3.scaleBand().domain(subgroups).range([0, x0.bandwidth()]).padding(0.08);
+        const x0 = d3.scaleBand().domain(quarters).range([0, chartWidth]).padding(0.25);
+        const x1 = d3.scaleBand().domain(productNames).range([0, x0.bandwidth()]).padding(0.08);
         const y = d3.scaleLinear().domain([0, 100]).range([chartHeight, 0]);
 
-        // 1. Background Grid
-        ctx.strokeStyle = "rgba(255, 255, 255, 0.06)";
-        [25, 50, 75, 100].forEach(val => {
-          const yPos = margin.top + y(val);
+        // 1. Numbered scale and grid
+        const styles = getComputedStyle(canvas);
+        const axisColor = styles.getPropertyValue("--md-sys-color-on-surface-variant").trim();
+        const barColors = new Map(products.map(product => [
+          product, styles.getPropertyValue(product.fillProperty).trim()
+        ]));
+        ctx.save();
+        ctx.textAlign = "right";
+        ctx.textBaseline = "middle";
+        ctx.fillStyle = axisColor;
+        ctx.strokeStyle = axisColor;
+        for (const value of [0, 25, 50, 75, 100]) {
+          const tickY = margin.top + y(value);
+          ctx.globalAlpha = 1;
+          ctx.fillText(String(value), margin.left - tickPadding, tickY);
+          ctx.globalAlpha = value === 0 ? 0.55 : 0.2;
           ctx.beginPath();
-          ctx.moveTo(margin.left, yPos);
-          ctx.lineTo(margin.left + chartWidth, yPos);
+          ctx.moveTo(margin.left, tickY);
+          ctx.lineTo(margin.left + chartWidth, tickY);
           ctx.stroke();
-        });
+        }
+        ctx.restore();
 
-        // 2. Draw Bars & Sync Overlays
-        data.forEach(g => {
-          subgroups.forEach(sub => {
-            const val = g[sub] * easeOutCubic(animationProgress);
-            const barW = x1.bandwidth();
-            const barH = chartHeight - y(val);
-            const barX = margin.left + x0(g.group) + x1(sub);
-            const barY = margin.top + y(val);
+        // 2. Draw bars and their focusable labels
+        const barWidth = x1.bandwidth();
+        for (const bar of bars) {
+          const value = bar.value * easeOutCubic(animationProgress);
+          const barHeight = chartHeight - y(value);
+          const barX = margin.left + x0(bar.quarter) + x1(bar.product.name);
+          const barY = margin.top + y(value);
+          drawRoundedRect(ctx, barX, barY, barWidth, barHeight, 4, barColors.get(bar.product));
 
-            // Draw rounded bar
-            drawRoundedRect(ctx, barX, barY, barW, barH, 4, colorMap[sub]);
+          const label = barLabels.get(bar);
+          const labelHeight = Math.max(barHeight, 1);
+          label.style.width = `${barWidth}px`;
+          label.style.height = `${labelHeight}px`;
+          drawLabel(ctx, label, barX, barY, barWidth, labelHeight);
+        }
 
-            // Find & sync corresponding DOM button overlay
-            const segment = canvas.querySelector(`.bar-segment[data-group="${g.group}"][data-sub="${sub}"]`);
-            if (segment) {
-              segment.style.width = `${barW}px`;
-              segment.style.height = `${Math.max(barH, 1)}px`;
-              drawAndSync2D(ctx, segment, barX, barY);
-            }
-          });
-        });
-
-        // 3. Draw axes
-        ctx.strokeStyle = "rgba(255, 255, 255, 0.2)";
+        // 3. Draw the vertical axis
+        ctx.save();
+        ctx.strokeStyle = axisColor;
+        ctx.globalAlpha = 0.55;
         ctx.beginPath();
         ctx.moveTo(margin.left, margin.top);
         ctx.lineTo(margin.left, margin.top + chartHeight);
-        ctx.lineTo(margin.left + chartWidth, margin.top + chartHeight);
         ctx.stroke();
+        ctx.restore();
 
-        // 4. Sync group labels
-        canvas.querySelectorAll(".group-label").forEach(lbl => {
-          const g = lbl.dataset.group;
-          const xPos = margin.left + x0(g) + x0.bandwidth() / 2 - 10;
-          const yPos = margin.top + chartHeight + 8;
-          drawAndSync2D(ctx, lbl, xPos, yPos);
-        });
+        // 4. Draw quarter labels
+        const labelY = margin.top + chartHeight + 8;
+        for (const [quarter, label] of quarterLabels) {
+          const labelX = margin.left + x0(quarter) + (x0.bandwidth() - label.offsetWidth) / 2;
+          drawLabel(ctx, label, labelX, labelY);
+        }
       };
 
-      initCanvasChart("chart1", buildDom, onPaint);
+      initCanvasChart("chart1", buildDom, onPaint, () => ({
+        caption: "Grouped bar chart data",
+        columns: ["Quarter", ...productNames],
+        rows: data.map(({ quarter, values }) => [
+          quarter,
+          ...products.map(product => values[product.key].value)
+        ])
+      }));
     }
 
     // ----------------------------------------------------
     // Chart 2: Donut Chart
     // ----------------------------------------------------
     {
-      const data = { Apple: 35, Blackberry: 25, Durian: 20, Cherry: 12, Fig: 8 };
-      const colorMap = {
-        Apple: "#ff00cc",
-        Blackberry: "#7b6888",
-        Durian: "#00d2ff",
-        Cherry: "#ffeb3b",
-        Fig: "#4daf4a"
-      };
+      const data = [
+        {
+          fruit: "Apple", share: 35, color: "#ff00cc",
+          description: "Apple is a crisp, sweet and juicy pome fruit."
+        },
+        {
+          fruit: "Blackberry", share: 25, color: "#7b6888",
+          description: "Blackberry is a delicious aggregate bramble fruit."
+        },
+        {
+          fruit: "Durian", share: 20, color: "#00d2ff",
+          description: "Durian is a spiky, highly aromatic tropical fruit."
+        },
+        {
+          fruit: "Cherry", share: 12, color: "#ffeb3b",
+          description: "Cherry is a sweet, bright red summer stone fruit."
+        },
+        {
+          fruit: "Fig", share: 8, color: "#4daf4a",
+          description: "Fig is a unique, soft and sweet aggregate flower-fruit."
+        }
+      ];
+      const labels = new Map();
+      let slices = [];
+
+      const descriptionId = ({ fruit }) => `chart2-detail-${fruit.toLowerCase()}`;
+      const sliceName = ({ fruit, share }) => `${fruit}, ${share}%`;
 
       const buildDom = (canvas) => {
-        // Slice Interactive Overlays
-        Object.keys(data).forEach(key => {
-          const slice = canvas.querySelector(`.donut-slice[data-key="${key}"]`);
-          if (slice) {
-            // Minimal repaint triggers on hover/focus for frame synchronization
-            slice.addEventListener("mouseenter", () => canvas.requestPaint());
-            slice.addEventListener("mouseleave", () => canvas.requestPaint());
-            slice.addEventListener("focus", () => canvas.requestPaint());
-            slice.addEventListener("blur", () => canvas.requestPaint());
-          }
-        });
+        d3.select(canvas.parentElement).selectAll(".slice-description")
+          .data(data)
+          .join("span")
+          .attr("class", "slice-description")
+          .attr("id", descriptionId)
+          .attr("hidden", "")
+          .text(d => d.description);
+
+        d3.select(canvas).selectAll(".donut-slice")
+          .data(data)
+          .join("span")
+          .attr("class", "interactive-label donut-slice")
+          .attr("drawable", "")
+          .attr("tabindex", 0)
+          .attr("role", "img")
+          .attr("aria-roledescription", "chart slice")
+          .attr("aria-label", sliceName)
+          .attr("aria-describedby", descriptionId)
+          .text(d => d.fruit)
+          .each(function (d) {
+            labels.set(d, this);
+            bindTooltipEvents(this, `${sliceName(d)}. ${d.description}`);
+          });
+
+        slices = d3.pie().value(d => d.share).sort(null)(data);
       };
 
-      const onPaint = (canvas, ctx, width, height, dpr) => {
+      const onPaint = (canvas, ctx, width, height) => {
         const radius = Math.min(width, height) / 2 - 25;
         const centerX = width / 2;
         const centerY = height / 2;
 
-        const pie = d3.pie().value(d => d[1]).sort(null);
-        const dataReady = pie(Object.entries(data));
         const arc = d3.arc().innerRadius(radius * 0.55).outerRadius(radius * 0.85);
 
         // 1. Render Slices on Canvas
-        dataReady.forEach(d => {
+        slices.forEach(d => {
           const currentStart = d.startAngle * easeOutCubic(animationProgress);
           const currentEnd = d.endAngle * easeOutCubic(animationProgress);
 
@@ -582,7 +816,7 @@
           ctx.arc(centerX, centerY, radius * 0.55, currentEnd - Math.PI/2, currentStart - Math.PI/2, true);
           ctx.closePath();
 
-          ctx.fillStyle = colorMap[d.data[0]];
+          ctx.fillStyle = d.data.color;
           ctx.fill();
 
           ctx.strokeStyle = "rgba(18, 18, 18, 0.5)";
@@ -590,12 +824,12 @@
           ctx.stroke();
 
           // 2. Align DOM overlays at centroid
-          const slice = canvas.querySelector(`.donut-slice[data-key="${d.data[0]}"]`);
+          const slice = labels.get(d.data);
           if (slice) {
-            const [cX, cY] = arc.centroid(d);
+            const [cX, cY] = arc.centroid({ startAngle: currentStart, endAngle: currentEnd });
             const xPos = centerX + cX - slice.offsetWidth / 2;
             const yPos = centerY + cY - slice.offsetHeight / 2;
-            drawAndSync2D(ctx, slice, xPos, yPos);
+            drawLabel(ctx, slice, xPos, yPos);
           }
         });
 
@@ -604,11 +838,15 @@
         if (center) {
           const cX = centerX - center.offsetWidth / 2;
           const cY = centerY - center.offsetHeight / 2;
-          drawAndSync2D(ctx, center, cX, cY);
+          drawLabel(ctx, center, cX, cY);
         }
       };
 
-      initCanvasChart("chart2", buildDom, onPaint);
+      initCanvasChart("chart2", buildDom, onPaint, () => ({
+        caption: "Donut chart data",
+        columns: ["Fruit", "Share", "Description"],
+        rows: data.map(({ fruit, share, description }) => [fruit, `${share}%`, description])
+      }));
     }
 
     // ----------------------------------------------------
@@ -629,31 +867,30 @@
         data.forEach(d => {
           const segment = canvas.querySelector(`.radial-segment[data-country="${d.Country}"]`);
           if (segment) {
-            bindTooltipEvents(segment, () => `${d.Country}: ${d.Value}`);
+            const valueLabel = `${d.Country}: ${d.Value}`;
+            segment.setAttribute("aria-label", valueLabel);
+            bindTooltipEvents(segment, valueLabel);
           }
         });
       };
 
-      const onPaint = (canvas, ctx, width, height, dpr) => {
-        const innerRadius = 45;
-        const outerRadius = Math.min(width, height) / 2 - 20;
+      const onPaint = (canvas, ctx, width, height) => {
         const centerX = width / 2;
         const centerY = height / 2;
+        const outerRadius = Math.max(0, Math.min(centerX, centerY) - 20);
+        const innerRadius = Math.min(45, outerRadius);
 
         const x = d3.scaleBand().range([0, 2 * Math.PI]).domain(data.map(d => d.Country));
         const y = d3.scaleRadial().range([innerRadius, outerRadius]).domain([0, 100]);
 
-        data.forEach(d => {
-          const val = d.Value * easeOutCubic(animationProgress);
-          const startAngle = x(d.Country) - Math.PI / 2;
+        data.forEach(({ Country, Value }) => {
+          const startAngle = x(Country) - Math.PI / 2;
           const endAngle = startAngle + x.bandwidth();
-          const innerR = innerRadius;
-          const outerR = y(val);
+          const barRadius = y(Value * easeOutCubic(animationProgress));
 
-          // Draw curved radial segment
           ctx.beginPath();
-          ctx.arc(centerX, centerY, outerR, startAngle, endAngle);
-          ctx.arc(centerX, centerY, innerR, endAngle, startAngle, true);
+          ctx.arc(centerX, centerY, barRadius, startAngle, endAngle);
+          ctx.arc(centerX, centerY, innerRadius, endAngle, startAngle, true);
           ctx.closePath();
 
           ctx.fillStyle = "rgba(105, 179, 162, 0.85)";
@@ -662,16 +899,18 @@
           ctx.lineWidth = 1;
           ctx.stroke();
 
-          // Align DOM Interactive overlay at end of the radial bar
-          const segment = canvas.querySelector(`.radial-segment[data-country="${d.Country}"]`);
-          if (segment) {
-            const midAngle = startAngle + x.bandwidth() / 2;
-            const radiusAtVal = outerR + 10;
-            const cX = centerX + Math.cos(midAngle) * radiusAtVal;
-            const cY = centerY + Math.sin(midAngle) * radiusAtVal;
-
-            segment.textContent = d.Country;
-            drawAndSync2D(ctx, segment, cX - segment.offsetWidth/2, cY - segment.offsetHeight/2);
+          const label = canvas.querySelector(`.radial-segment[data-country="${Country}"]`);
+          if (label) {
+            const midAngle = (startAngle + endAngle) / 2;
+            const dx = Math.cos(midAngle);
+            const dy = Math.sin(midAngle);
+            const halfWidth = label.offsetWidth / 2;
+            const halfHeight = label.offsetHeight / 2;
+            // Leave a few pixels between the wedge and the nearest edge of the label.
+            const labelRadius = barRadius + Math.abs(dx) * halfWidth + Math.abs(dy) * halfHeight + 4;
+            const labelX = Math.max(0, Math.min(centerX + dx * labelRadius - halfWidth, width - label.offsetWidth));
+            const labelY = Math.max(0, Math.min(centerY + dy * labelRadius - halfHeight, height - label.offsetHeight));
+            drawLabel(ctx, label, labelX, labelY);
           }
         });
 
@@ -682,13 +921,22 @@
         ctx.stroke();
       };
 
-      initCanvasChart("chart3", buildDom, onPaint);
+      initCanvasChart("chart3", buildDom, onPaint, () => ({
+        caption: "Radial bar chart data",
+        columns: ["Country", "Value"],
+        rows: data.map(({ Country, Value }) => [Country, Value])
+      }));
     }
 
     // ----------------------------------------------------
     // Animation loop
     // ----------------------------------------------------
     function runAnimation() {
+      if (window.matchMedia("(prefers-reduced-motion: reduce)").matches) {
+        animationProgress = 1;
+        return;
+      }
+
       const startTime = performance.now();
       const duration = 1200; // 1.2s
 
@@ -708,7 +956,11 @@
       requestAnimationFrame(animate);
     }
 
-    runAnimation();
+    if (supportsCanvasCharts) {
+      runAnimation();
+    } else {
+      document.getElementById("chart-fallback-note").hidden = false;
+    }
   </script>
 
   <a href="https://github.com/GoogleChromeLabs/css-web-ui-demos/blob/main/html-in-canvas/public/demos/d3-data-visualisation.html" class="github-link" target="_blank" rel="noopener noreferrer">
