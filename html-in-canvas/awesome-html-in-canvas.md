@@ -25,6 +25,7 @@ This is a curated list of links to awesome HTML-in-canvas demos created by the e
 | [Zoom Blur Focused on a Button](https://codegrid.github.io/2026-html-in-canvas/8/) | Radial zoom blur that draws attention to a button | [Yomotsu](https://github.com/yomotsu) | [Source](https://github.com/codegrid/2026-html-in-canvas/tree/main/8) |
 | [3D Objects Within Prose](https://codegrid.github.io/2026-html-in-canvas/12/) | 3D objects embedded in selectable text | [Yomotsu](https://github.com/yomotsu) | [Source](https://github.com/codegrid/2026-html-in-canvas/tree/main/12) |
 | [Bubble](https://canvasui.dev/docs/components/bubble) | Glassy droplet that refracts the live page | [David Haz](https://github.com/DavidHDev) | [Source](https://github.com/DavidHDev/canvas-ui/tree/main/src/lib/Bubble) |
+| [PLICO](https://plico.gosmartr.co.uk) | A sheet of simulated paper that is a live page: it opens from a crumpled ball, takes a typed note and folds in three by a button or by hand | [Gancho Iliev](https://github.com/ganchoiliev) | [Source](https://github.com/ganchoiliev/paper) |
 | More | demos | coming | soon... |
 
 ## Framework Support 
